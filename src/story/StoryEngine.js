@@ -335,7 +335,7 @@ export default class StoryEngine {
       const g = c.getContext('2d')
       for (let i = 0; i < count; i++) {
         const x = Math.random() * W
-        const y = H * (0.16 + Math.random() * 0.36)           // spread across the visible sky
+        const y = H * (0.39 + Math.random() * 0.12)           // the thin band of open sky just above the skyline
         const rx = 140 + Math.random() * 380
         const flat = 0.26 + Math.random() * 0.3               // flattened → horizontal wisps
         const a = alpha * (0.5 + Math.random() * 0.5)
