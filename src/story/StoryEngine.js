@@ -28,7 +28,7 @@ export default class StoryEngine {
     this.p = 0; this.targetP = 0
     this.mouse = { x: 0, y: 0 }; this.mouseT = { x: 0, y: 0 }; this._lastT = 0
     this.ending = false; this.endDone = false; this._inited = false
-    this.planes = []; this.holos = []; this.flows = []; this.risers = []
+    this.planes = []; this.tags = []; this.flows = []; this.risers = []
     this.roofTops = []; this.beaconPts = []; this.heroMats = []
     this._disposables = []
   }
@@ -520,16 +520,41 @@ export default class StoryEngine {
     return { sprite, canvas, ctx: canvas.getContext('2d'), tex, baseY: y, phase: Math.random() * 6.28, next: 0 }
   }
 
+  /**
+   * A pool of "transaction tags": each one lifts off a rooftop (glowing node +
+   * connector line), fades and scales in, drifts up, holds, then fades out and
+   * respawns on another building with a fresh transaction — a calm, continuous
+   * stream of data rising out of the city.
+   */
   buildHolos() {
-    const spots = [
-      [150, 96, 60], [-180, 110, 140], [60, 84, -150], [330, 120, 90],
-      [-260, 96, -60], [-50, 128, 240], [240, 108, -210], [-340, 112, 70],
-    ]
-    spots.forEach(([x, y, z]) => {
-      const holo = this.makeHoloSprite(x, y, z, 56, 25.7)
-      this.drawHolo(holo, this.randomTx())
-      this.holos.push(holo)
-    })
+    const T = this.T
+    const acc = new T.Color(this.props.accentColor || '#3f7bff')
+    const N = 12
+    for (let i = 0; i < N; i++) {
+      const card = this.makeHoloSprite(0, -9999, 0, 50, 23)
+      card.sprite.material.opacity = 0
+      const lg = new T.BufferGeometry().setFromPoints([new T.Vector3(), new T.Vector3()])
+      const lineMat = new T.LineBasicMaterial({ color: acc, transparent: true, opacity: 0, depthWrite: false })
+      const line = new T.Line(lg, lineMat); line.frustumCulled = false; this.scene.add(line)
+      const nodeMat = new T.SpriteMaterial({ map: this.softTex(), color: acc, transparent: true, opacity: 0, blending: T.AdditiveBlending, depthWrite: false, fog: false })
+      const node = new T.Sprite(nodeMat); node.scale.set(7, 7, 1); this.scene.add(node)
+      const tag = { card, line, lineMat, node, nodeMat, sw: 50, sh: 23, life: 0, ttl: 1, rise: 0, ax: 0, ay: 0, az: 0 }
+      this.spawnTag(tag)
+      tag.life = Math.random() * tag.ttl   // stagger so they don't pulse in unison
+      this.tags.push(tag)
+    }
+  }
+
+  spawnTag(tag) {
+    const rt = this.roofTops
+    if (rt.length) {
+      const k = ((Math.random() * (rt.length / 3)) | 0) * 3
+      tag.ax = rt[k]; tag.ay = rt[k + 1]; tag.az = rt[k + 2]
+    } else { tag.ax = 0; tag.ay = 40; tag.az = 0 }
+    tag.life = 0
+    tag.ttl = 4.5 + Math.random() * 3
+    tag.rise = 26 + Math.random() * 22
+    this.drawHolo(tag.card, this.randomTx())
   }
 
   /** A clean transaction card: accent bar, amount, score meter and verdict pill. */
@@ -900,11 +925,26 @@ export default class StoryEngine {
     if (this.beacons) this.beacons.material.opacity = 0.36 + 0.08 * Math.sin(now * 0.0015)
     if (this.redLights) this.redLights.material.opacity = 0.5 + 0.45 * (0.5 + 0.5 * Math.sin(now * 0.0042))
 
-    if (this.holos) {
-      for (let i = 0; i < this.holos.length; i++) {
-        const ho = this.holos[i]
-        ho.sprite.position.y = ho.baseY + Math.sin(now * 0.0011 + ho.phase) * 4
-        if (now > ho.next) { this.drawHolo(ho, this.randomTx()); ho.next = now + 2400 + Math.random() * 2600 }
+    if (this.tags) {
+      const T = this.T
+      for (let i = 0; i < this.tags.length; i++) {
+        const tg = this.tags[i]
+        tg.life += dt
+        if (tg.life > tg.ttl) this.spawnTag(tg)
+        const u = tg.life / tg.ttl
+        // graceful envelope: ease in over the first 16%, hold, ease out over the last 20%
+        const env = Math.min(clamp(u / 0.16), clamp((1 - u) / 0.2))
+        const ease = env * env * (3 - 2 * env)
+        const y = tg.ay + 16 + tg.rise * (0.15 + u * 0.85)
+        const sc = 0.82 + ease * 0.18
+        tg.card.sprite.position.set(tg.ax, y, tg.az)
+        tg.card.sprite.material.opacity = ease * 0.97
+        tg.card.sprite.scale.set(tg.sw * sc, tg.sh * sc, 1)
+        tg.node.position.set(tg.ax, tg.ay + 2, tg.az)
+        tg.nodeMat.opacity = ease * 0.7
+        const bottom = y - (tg.sh * sc) / 2
+        tg.line.geometry.setFromPoints([new T.Vector3(tg.ax, tg.ay + 2, tg.az), new T.Vector3(tg.ax, bottom, tg.az)])
+        tg.lineMat.opacity = ease * 0.4
       }
     }
 
