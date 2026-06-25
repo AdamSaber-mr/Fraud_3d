@@ -190,21 +190,22 @@ export default class StoryEngine {
     const c = document.createElement('canvas'); c.width = c.height = 512
     const g = c.getContext('2d')
     const grd = g.createRadialGradient(256, 256, 0, 256, 256, 256)
-    grd.addColorStop(0, 'rgba(60,150,220,0.40)')
-    grd.addColorStop(0.4, 'rgba(40,110,180,0.16)')
+    grd.addColorStop(0, 'rgba(48,120,185,0.22)')
+    grd.addColorStop(0.45, 'rgba(34,92,150,0.09)')
     grd.addColorStop(1, 'rgba(8,16,30,0)')
     g.fillStyle = grd; g.fillRect(0, 0, 512, 512)
     const tex = new T.CanvasTexture(c)
     const glow = new T.Mesh(
       new T.PlaneGeometry(1900, 1900),
-      new T.MeshBasicMaterial({ map: tex, transparent: true, blending: T.AdditiveBlending, depthWrite: false, fog: false })
+      // normal blending + steady opacity: a calm pool of light, not a flickering additive layer
+      new T.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0.6, depthWrite: false, fog: false })
     )
     glow.rotation.x = -Math.PI / 2; glow.position.y = 0.08; scene.add(glow); this.floorGlow = glow
 
-    const grid = new T.GridHelper(3000, 200, 0x2a4a73, 0x12203a)
-    grid.material.transparent = true; grid.material.opacity = 0.5; grid.position.y = 0.05; scene.add(grid)
-    const grid2 = new T.GridHelper(3000, 40, 0x3f7bb0, 0x1a3354)
-    grid2.material.transparent = true; grid2.material.opacity = 0.55; grid2.position.y = 0.06; scene.add(grid2)
+    const grid = new T.GridHelper(3000, 200, 0x223c5e, 0x101b30)
+    grid.material.transparent = true; grid.material.opacity = 0.34; grid.position.y = 0.05; scene.add(grid)
+    const grid2 = new T.GridHelper(3000, 40, 0x315f8a, 0x162a44)
+    grid2.material.transparent = true; grid2.material.opacity = 0.36; grid2.position.y = 0.06; scene.add(grid2)
   }
 
   buildCity() {
@@ -242,22 +243,19 @@ export default class StoryEngine {
           '    vec2 gg = vec2(vFUv.x * cols, vFUv.y * rows);\n' +
           '    vec2 cell = floor(gg); vec2 ff = fract(gg);\n' +
           '    float winM = step(0.14, ff.x) * step(ff.x, 0.86) * step(0.18, ff.y) * step(ff.y, 0.84) * sideF;\n' +
-          '    float lit = step(0.4, wh(cell + vSeed * 11.0));\n' +
-          '    float flick = 0.7 + 0.3 * sin(uTime * 2.2 + wh(cell + vSeed * 7.0) * 42.0);\n' +
+          '    float lit = step(0.46, wh(cell + vSeed * 11.0));\n' +
+          // very subtle, slow brightness drift — no harsh twinkle
+          '    float flick = 0.94 + 0.06 * sin(uTime * 0.5 + wh(cell + vSeed * 7.0) * 26.0);\n' +
           '    float wc = wh(cell.yx + vSeed * 5.0);\n' +
-          '    vec3 wcol = mix(vec3(0.30, 0.86, 1.0), vec3(0.50, 0.66, 1.0), wc);\n' +
-          '    wcol = mix(wcol, vec3(1.0, 0.52, 0.86), step(0.93, wc));\n' +
-          '    totalEmissiveRadiance += wcol * winM * lit * flick * 0.95;\n' +
-          // glowing vertical corner edges
-          '    float edge = (smoothstep(0.05, 0.0, vFUv.x) + smoothstep(0.95, 1.0, vFUv.x)) * sideF;\n' +
-          '    totalEmissiveRadiance += vec3(0.20, 0.66, 1.0) * edge * 0.5;\n' +
-          // data scan sweeping up each facade
-          '    float sweep = fract(vFUv.y * 1.0 - uTime * 0.12 + vSeed);\n' +
-          '    float band = smoothstep(0.93, 1.0, sweep) * sideF;\n' +
-          '    totalEmissiveRadiance += vec3(0.35, 0.9, 1.0) * band * 0.45;\n' +
-          // fresnel rim sheen
+          '    vec3 wcol = mix(vec3(0.34, 0.72, 1.0), vec3(0.52, 0.64, 0.94), wc);\n' +
+          '    wcol = mix(wcol, vec3(0.92, 0.56, 0.82), step(0.95, wc));\n' +
+          '    totalEmissiveRadiance += wcol * winM * lit * flick * 0.55;\n' +
+          // soft vertical corner edges (steady, dim)
+          '    float edge = (smoothstep(0.04, 0.0, vFUv.x) + smoothstep(0.96, 1.0, vFUv.x)) * sideF;\n' +
+          '    totalEmissiveRadiance += vec3(0.16, 0.46, 0.8) * edge * 0.26;\n' +
+          // gentle fresnel rim sheen
           '    float fres = pow(1.0 - abs(dot(normalize(vViewPosition), normal)), 3.0);\n' +
-          '    totalEmissiveRadiance += vec3(0.12, 0.40, 0.78) * fres * 0.6;\n' +
+          '    totalEmissiveRadiance += vec3(0.10, 0.30, 0.6) * fres * 0.32;\n' +
           '  }\n')
       this.cityShader = shader
     }
@@ -318,6 +316,8 @@ export default class StoryEngine {
       l.frustumCulled = false; scene.add(l); this.markerLines.push(l)
     }
     mk(22, 0, 30); mk(-22, 0, 22); mk(0, 22, 44); mk(0, -22, 14)
+
+    this.buildLandmarkDetails()
   }
 
   /** Additive glow halo around a landmark tower. */
@@ -359,7 +359,7 @@ export default class StoryEngine {
     const g = new T.BufferGeometry()
     g.setAttribute('position', new T.BufferAttribute(arr, 3))
     g.setAttribute('color', new T.BufferAttribute(colArr, 3))
-    const m = new T.PointsMaterial({ size: 4.2, map: this.softTex(), vertexColors: true, transparent: true, opacity: 0.95, sizeAttenuation: true, blending: T.AdditiveBlending, depthWrite: false })
+    const m = new T.PointsMaterial({ size: 3.4, map: this.softTex(), vertexColors: true, transparent: true, opacity: 0.72, sizeAttenuation: true, blending: T.AdditiveBlending, depthWrite: false })
     this.flowPoints = new T.Points(g, m); this.flowPoints.frustumCulled = false; this.scene.add(this.flowPoints)
   }
 
@@ -370,7 +370,7 @@ export default class StoryEngine {
     const arr = new Float32Array(this.beaconPts)
     const g = new T.BufferGeometry()
     g.setAttribute('position', new T.BufferAttribute(arr, 3))
-    const m = new T.PointsMaterial({ color: 0x7fe3ff, size: 5.5, map: this.softTex(), transparent: true, opacity: 0.8, sizeAttenuation: true, blending: T.AdditiveBlending, depthWrite: false, fog: false })
+    const m = new T.PointsMaterial({ color: 0x7fe3ff, size: 4, map: this.softTex(), transparent: true, opacity: 0.5, sizeAttenuation: true, blending: T.AdditiveBlending, depthWrite: false, fog: false })
     this.beacons = new T.Points(g, m); this.beacons.frustumCulled = false; this.scene.add(this.beacons)
   }
 
@@ -428,23 +428,108 @@ export default class StoryEngine {
     }
   }
 
+  /** Build one floating holographic sprite (canvas-backed). */
+  makeHoloSprite(x, y, z, sw, sh) {
+    const T = this.T
+    const canvas = document.createElement('canvas'); canvas.width = 320; canvas.height = 150
+    const tex = new T.CanvasTexture(canvas)
+    const mat = new T.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, opacity: 0.92 })
+    const sprite = new T.Sprite(mat)
+    sprite.position.set(x, y, z); sprite.scale.set(sw, sh, 1)
+    this.scene.add(sprite)
+    return { sprite, canvas, ctx: canvas.getContext('2d'), tex, baseY: y, phase: Math.random() * 6.28, next: 0 }
+  }
+
   /** Floating holographic transaction tickers hovering above the city. */
   buildHolos() {
-    const T = this.T
     const spots = [
       [120, 84, 40], [-160, 96, 120], [40, 70, -120], [260, 100, 60],
       [-220, 78, -60], [-40, 110, 200], [200, 88, -180], [-300, 92, 40],
     ]
-    spots.forEach(([x, y, z], i) => {
-      const canvas = document.createElement('canvas'); canvas.width = 320; canvas.height = 150
-      const tex = new T.CanvasTexture(canvas)
-      const mat = new T.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, opacity: 0.92 })
-      const sprite = new T.Sprite(mat)
-      sprite.position.set(x, y, z); sprite.scale.set(52, 24.4, 1)
-      this.scene.add(sprite)
-      const holo = { sprite, canvas, ctx: canvas.getContext('2d'), tex, baseY: y, phase: Math.random() * 6.28, next: 0 }
+    spots.forEach(([x, y, z]) => {
+      const holo = this.makeHoloSprite(x, y, z, 52, 24.4)
       this.drawHolo(holo, this.randomTx())
       this.holos.push(holo)
+    })
+  }
+
+  /** A transaction record forced to the FRAUDE verdict (for the anomaly alert). */
+  fraudTx() {
+    const t = this.randomTx()
+    t.score = 90 + ((Math.random() * 10) | 0)
+    t.label = 'FRAUDE'; t.col = this.props.fraudColor || '#ef4444'
+    return t
+  }
+
+  /** A small labelled chip sprite (used for the orbiting feature markers). */
+  makeLabel(text, color, w = 220, h = 64) {
+    const T = this.T
+    const canvas = document.createElement('canvas'); canvas.width = w; canvas.height = h
+    const tex = new T.CanvasTexture(canvas)
+    const mat = new T.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, opacity: 0 })
+    const s = new T.Sprite(mat)
+    s.userData = { canvas, ctx: canvas.getContext('2d'), tex, color }
+    this.drawLabel(s, text)
+    return s
+  }
+
+  drawLabel(s, text) {
+    const { ctx: g, canvas, color } = s.userData
+    const w = canvas.width, h = canvas.height
+    g.clearRect(0, 0, w, h)
+    g.fillStyle = 'rgba(7,13,24,0.72)'
+    this.roundRect(g, 2, 2, w - 4, h - 4, 12); g.fill()
+    g.strokeStyle = color; g.lineWidth = 2
+    this.roundRect(g, 2, 2, w - 4, h - 4, 12); g.stroke()
+    g.fillStyle = color; g.beginPath(); g.arc(22, h / 2, 5, 0, 6.28); g.fill()
+    g.fillStyle = '#eaf1fb'; g.font = '600 22px monospace'; g.textBaseline = 'middle'
+    g.fillText(text, 40, h / 2 + 1)
+    s.userData.tex.needsUpdate = true
+  }
+
+  /** A soft vertical light shaft rising from a landmark tower. */
+  makeBeam(x, z, color, height, radius) {
+    const T = this.T
+    const c = document.createElement('canvas'); c.width = 4; c.height = 128
+    const g = c.getContext('2d')
+    const grd = g.createLinearGradient(0, 128, 0, 0)
+    grd.addColorStop(0, 'rgba(255,255,255,0.5)')
+    grd.addColorStop(0.5, 'rgba(255,255,255,0.16)')
+    grd.addColorStop(1, 'rgba(255,255,255,0)')
+    g.fillStyle = grd; g.fillRect(0, 0, 4, 128)
+    const tex = new T.CanvasTexture(c)
+    const geo = new T.CylinderGeometry(radius * 0.5, radius, height, 24, 1, true)
+    const mat = new T.MeshBasicMaterial({ map: tex, color, transparent: true, opacity: 0, side: T.DoubleSide, blending: T.AdditiveBlending, depthWrite: false, fog: false })
+    const m = new T.Mesh(geo, mat); m.position.set(x, height / 2, z)
+    this.scene.add(m); return m
+  }
+
+  /** Rich detailing for the two narrative landmarks. */
+  buildLandmarkDetails() {
+    const T = this.T, A = this.ANOM, E = this.EXAM
+
+    // Anomaly: a warning light shaft, a slowly rotating "flagged" gem, and a
+    // red alert hologram — so the lone fraud actually reads as something.
+    this.anomBeam = this.makeBeam(A.x, A.z, 0xff4d4d, 320, 12)
+    this.anomGem = new T.Mesh(new T.OctahedronGeometry(7),
+      new T.MeshStandardMaterial({ color: 0xef4444, emissive: 0xff3030, emissiveIntensity: 0.9, roughness: 0.3, metalness: 0.45, transparent: true, opacity: 0 }))
+    this.anomGem.position.set(A.x, this.ANOM_H + 26, A.z); this.scene.add(this.anomGem)
+    this.anomGemRing = new T.Mesh(new T.TorusGeometry(11, 0.5, 8, 56),
+      new T.MeshBasicMaterial({ color: 0xff5a5a, transparent: true, opacity: 0, blending: T.AdditiveBlending, depthWrite: false }))
+    this.anomGemRing.position.copy(this.anomGem.position); this.scene.add(this.anomGemRing)
+    this.anomAlert = this.makeHoloSprite(A.x - 46, this.ANOM_H + 10, A.z + 34, 60, 28)
+    this.drawHolo(this.anomAlert, this.fraudTx())
+
+    // Examined tower: a calm cyan shaft, a scanning ring, and the four behaviour
+    // features as labelled holograms orbiting it.
+    this.examBeam = this.makeBeam(E.x, E.z, 0x46c8ff, 230, 9)
+    this.examScan = new T.Mesh(new T.RingGeometry(1, 1.4, 96),
+      new T.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0, side: T.DoubleSide, depthWrite: false, blending: T.AdditiveBlending }))
+    this.examScan.rotation.x = -Math.PI / 2; this.examScan.position.set(E.x, 0.2, E.z); this.scene.add(this.examScan)
+    const feats = ['BEDRAG', 'TIJDSTIP', 'LOCATIE', 'FREQUENTIE']
+    this.markerLabels = this.markers.map((_, i) => {
+      const s = this.makeLabel(feats[i], '#7fd6ff', 220, 64)
+      s.scale.set(30, 8.7, 1); this.scene.add(s); return s
     })
   }
 
@@ -657,18 +742,17 @@ export default class StoryEngine {
       this.flowPoints.geometry.attributes.position.needsUpdate = true
     }
 
-    // rooftop beacons breathe
-    if (this.beacons) this.beacons.material.opacity = 0.55 + 0.3 * Math.sin(now * 0.0024)
-    if (this.floorGlow) this.floorGlow.material.opacity = 0.85 + 0.15 * Math.sin(now * 0.0011)
-    if (this.anomGlow) this.anomGlow.material.opacity = 0.4 + 0.25 * Math.sin(now * 0.004)
-    if (this.examGlow) this.examGlow.material.opacity = 0.35 + 0.2 * Math.sin(now * 0.003 + 1.5)
+    // rooftop beacons breathe very gently; the floor stays steady (no flicker)
+    if (this.beacons) this.beacons.material.opacity = 0.42 + 0.1 * Math.sin(now * 0.0015)
+    if (this.anomGlow) this.anomGlow.material.opacity = 0.3 + 0.12 * Math.sin(now * 0.0022)
+    if (this.examGlow) this.examGlow.material.opacity = 0.26 + 0.1 * Math.sin(now * 0.0018 + 1.5)
 
     // floating holographic transaction tickers
     if (this.holos) {
       for (let i = 0; i < this.holos.length; i++) {
         const ho = this.holos[i]
         ho.sprite.position.y = ho.baseY + Math.sin(now * 0.0011 + ho.phase) * 4
-        if (now > ho.next) { this.drawHolo(ho, this.randomTx()); ho.next = now + 1100 + Math.random() * 1600 }
+        if (now > ho.next) { this.drawHolo(ho, this.randomTx()); ho.next = now + 2200 + Math.random() * 2600 }
       }
     }
 
@@ -684,7 +768,7 @@ export default class StoryEngine {
       pl.mesh.visible = env3 > 0.01
     })
 
-    // ch4 — the lone anomaly: expanding sonar pings
+    // ch4 — the lone anomaly: light shaft, flagged gem, sonar pings, alert holo
     this.anomRing.rotation.z += 0.0015
     const env4 = bump(0.67, 0.13)
     this.anomRing.material.opacity = 0.15 + env4 * 0.34
@@ -692,23 +776,53 @@ export default class StoryEngine {
       const ph = ((now * 0.00024) + i / 3) % 1
       const rad = 9 + ph * 180
       sr.scale.set(rad, rad, 1)
-      sr.material.opacity = env4 * (1 - ph) * 0.55
+      sr.material.opacity = env4 * (1 - ph) * 0.5
       sr.visible = env4 > 0.01
     })
+    if (this.anomBeam) this.anomBeam.material.opacity = 0.05 + env4 * 0.4
+    if (this.anomGem) {
+      const fade = 0.18 + env4 * 0.82
+      this.anomGem.rotation.y += 0.012; this.anomGem.rotation.x += 0.006
+      this.anomGem.position.y = this.ANOM_H + 26 + Math.sin(now * 0.0016) * 2.5
+      this.anomGem.material.opacity = fade
+      this.anomGemRing.position.copy(this.anomGem.position)
+      this.anomGemRing.rotation.x += 0.02; this.anomGemRing.rotation.z += 0.012
+      this.anomGemRing.material.opacity = fade * 0.8
+    }
+    if (this.anomAlert) {
+      this.anomAlert.sprite.material.opacity = env4 * 0.95
+      this.anomAlert.sprite.position.y = this.anomAlert.baseY + Math.sin(now * 0.0013) * 3
+      if (env4 > 0.05 && now > this.anomAlert.next) {
+        this.drawHolo(this.anomAlert, this.fraudTx()); this.anomAlert.next = now + 2400 + Math.random() * 2000
+      }
+    }
 
-    // ch5 — the four features orbiting the examined tower
+    // ch5 — the four behaviour features orbiting the examined tower
     const eE = clamp((p - 0.74) / 0.09)
     const E = this.EXAM
     this.markers.forEach((m, i) => {
       const ang = now * 0.0006 + i * (Math.PI / 2)
       const hy = m.userData.h
-      m.position.set(E.x + Math.cos(ang) * 22, hy, E.z + Math.sin(ang) * 22)
+      m.position.set(E.x + Math.cos(ang) * 24, hy, E.z + Math.sin(ang) * 24)
       m.material.opacity = eE; m.rotation.y += 0.02
       m.scale.setScalar(1 + Math.sin(now * 0.002 + i) * 0.16)
       const l = this.markerLines[i]
       l.geometry.setFromPoints([new T.Vector3(E.x, hy, E.z), m.position.clone()])
-      l.material.opacity = eE * 0.5
+      l.material.opacity = eE * 0.45
+      if (this.markerLabels && this.markerLabels[i]) {
+        const lab = this.markerLabels[i]
+        lab.position.set(m.position.x, m.position.y + 7, m.position.z)
+        lab.material.opacity = eE
+      }
     })
+    if (this.examBeam) this.examBeam.material.opacity = 0.04 + eE * 0.32
+    if (this.examScan) {
+      const sp = (now * 0.0002) % 1
+      const rad = 12 + sp * 64
+      this.examScan.scale.set(rad, rad, 1)
+      this.examScan.material.opacity = eE * (1 - sp) * 0.5
+      this.examScan.visible = eE > 0.01
+    }
 
     if (this.pulses) {
       const arr = this.pulses._arr
@@ -724,10 +838,10 @@ export default class StoryEngine {
       this.pulseGeo.attributes.position.needsUpdate = true
     }
     if (this.scan) {
-      const sp = (now * 0.00009) % 1
+      const sp = (now * 0.00007) % 1
       const rad = 30 + sp * 760
       this.scan.scale.set(rad, rad, 1)
-      this.scan.material.opacity = 0.16 * (1 - sp)
+      this.scan.material.opacity = 0.08 * (1 - sp)
     }
     if (this.stars) this.stars.rotation.y += 0.0002
     if (this.motes) this.motes.rotation.y += 0.00012
