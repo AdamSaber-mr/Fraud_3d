@@ -142,7 +142,8 @@ export default class StoryEngine {
 
     const scene = new T.Scene()
     scene.background = new T.Color(0x06081a)
-    scene.fog = new T.Fog(0x080a1e, 320, 1800)
+    // Fog colour matches the sky horizon so the distant city dissolves cleanly.
+    scene.fog = new T.Fog(0x0c1232, 380, 2050)
 
     // near=4 (not 0.1) keeps the depth buffer precise enough across the huge
     // scene to avoid z-fighting flicker; the camera never gets within 4 units
@@ -230,23 +231,56 @@ export default class StoryEngine {
 
   buildSky() {
     const T = this.T
-    const c = document.createElement('canvas'); c.width = 4; c.height = 256
+    const W = 1024, H = 512
+    const c = document.createElement('canvas'); c.width = W; c.height = H
     const g = c.getContext('2d')
-    const grd = g.createLinearGradient(0, 0, 0, 256)
-    grd.addColorStop(0.00, '#03040c')
-    grd.addColorStop(0.40, '#06081a')
-    grd.addColorStop(0.50, '#0d1230')
-    grd.addColorStop(0.54, '#141a40')
-    grd.addColorStop(0.72, '#0e1230')
-    grd.addColorStop(1.00, '#06081a')
-    g.fillStyle = grd; g.fillRect(0, 0, 4, 256)
+    // Smooth zenith→horizon→nadir gradient (horizon sits at v≈0.5).
+    const grd = g.createLinearGradient(0, 0, 0, H)
+    grd.addColorStop(0.00, '#04050f')
+    grd.addColorStop(0.32, '#070b1e')
+    grd.addColorStop(0.46, '#0e1532')
+    grd.addColorStop(0.52, '#1a2350')
+    grd.addColorStop(0.58, '#12193c')
+    grd.addColorStop(0.74, '#0a0f24')
+    grd.addColorStop(1.00, '#05070f')
+    g.fillStyle = grd; g.fillRect(0, 0, W, H)
+    // Soft city-light glow on the horizon (two gentle hotspots, different hues).
+    const glow = (cx, cy, r, col) => {
+      const rg = g.createRadialGradient(cx, cy, 0, cx, cy, r)
+      rg.addColorStop(0, col); rg.addColorStop(1, 'rgba(0,0,0,0)')
+      g.fillStyle = rg; g.fillRect(0, 0, W, H)
+    }
+    glow(W * 0.62, H * 0.52, W * 0.30, 'rgba(96,86,190,0.30)')
+    glow(W * 0.20, H * 0.54, W * 0.24, 'rgba(54,96,180,0.22)')
+    // Scattered fine stars baked into the dome for crisp far detail.
+    g.fillStyle = '#cdd9f0'
+    for (let i = 0; i < 240; i++) {
+      const sx = Math.random() * W, sy = Math.random() * H * 0.5
+      g.globalAlpha = 0.2 + Math.random() * 0.6
+      g.fillRect(sx, sy, Math.random() < 0.15 ? 2 : 1, Math.random() < 0.15 ? 2 : 1)
+    }
+    g.globalAlpha = 1
     const tex = new T.CanvasTexture(c)
     const dome = new T.Mesh(
-      new T.SphereGeometry(2400, 32, 16),
+      new T.SphereGeometry(2400, 48, 24),
       new T.MeshBasicMaterial({ map: tex, side: T.BackSide, fog: false, depthWrite: false })
     )
     dome.renderOrder = -1
     this.scene.add(dome); this.sky = dome
+
+    // A soft moon high in the sky for a clean focal point.
+    const mc = document.createElement('canvas'); mc.width = mc.height = 128
+    const mg = mc.getContext('2d')
+    const mrad = mg.createRadialGradient(64, 64, 0, 64, 64, 64)
+    mrad.addColorStop(0, 'rgba(226,234,255,0.95)')
+    mrad.addColorStop(0.32, 'rgba(196,210,245,0.55)')
+    mrad.addColorStop(0.55, 'rgba(150,170,220,0.18)')
+    mrad.addColorStop(1, 'rgba(150,170,220,0)')
+    mg.fillStyle = mrad; mg.fillRect(0, 0, 128, 128)
+    const moonTex = new T.CanvasTexture(mc)
+    const moon = new T.Sprite(new T.SpriteMaterial({ map: moonTex, transparent: true, depthWrite: false, fog: false, blending: T.AdditiveBlending }))
+    moon.scale.set(170, 170, 1); moon.position.set(620, 720, -1650)
+    this.scene.add(moon); this.moon = moon
   }
 
   buildLights() {
@@ -866,14 +900,22 @@ export default class StoryEngine {
 
   buildStars() {
     const T = this.T
-    const N = 700, arr = new Float32Array(N * 3)
-    for (let i = 0; i < N; i++) {
-      arr[i * 3] = (Math.random() - 0.5) * 2800
-      arr[i * 3 + 1] = 220 + Math.random() * 800
-      arr[i * 3 + 2] = (Math.random() - 0.5) * 2800
+    // Distribute on an upper-hemisphere shell for clean, even sky coverage.
+    const shell = (n) => {
+      const arr = new Float32Array(n * 3)
+      for (let i = 0; i < n; i++) {
+        let vx, vy, vz, r2
+        do { vx = Math.random() * 2 - 1; vy = Math.random() * 1.1 - 0.05; vz = Math.random() * 2 - 1; r2 = vx * vx + vy * vy + vz * vz } while (r2 > 1 || r2 < 0.05)
+        const r = 2250 / Math.sqrt(r2)
+        arr[i * 3] = vx * r; arr[i * 3 + 1] = Math.abs(vy) * r + 60; arr[i * 3 + 2] = vz * r
+      }
+      const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(arr, 3))
+      return g
     }
-    const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(arr, 3))
-    this.stars = new T.Points(g, new T.PointsMaterial({ color: 0x8aa0c0, size: 1.5, transparent: true, opacity: 0.5, sizeAttenuation: true, fog: false }))
+    this.stars = new T.Group()
+    this.starsDim = new T.Points(shell(560), new T.PointsMaterial({ color: 0x9fb0d0, size: 1.4, transparent: true, opacity: 0.5, sizeAttenuation: true, fog: false }))
+    this.starsBright = new T.Points(shell(70), new T.PointsMaterial({ color: 0xdfe8ff, size: 2.6, map: this.softTex(), transparent: true, opacity: 0.85, sizeAttenuation: true, fog: false, blending: T.AdditiveBlending, depthWrite: false }))
+    this.stars.add(this.starsDim); this.stars.add(this.starsBright)
     this.scene.add(this.stars)
   }
 
@@ -1092,7 +1134,10 @@ export default class StoryEngine {
       }
       this.pulseGeo.attributes.position.needsUpdate = true
     }
-    if (this.stars) this.stars.rotation.y += 0.0002
+    if (this.stars) {
+      this.stars.rotation.y += 0.0002
+      if (this.starsBright) this.starsBright.material.opacity = 0.7 + 0.2 * Math.sin(now * 0.0012)
+    }
     if (this.motes) this.motes.rotation.y += 0.00012
     if (this.mist) for (let i = 0; i < this.mist.length; i++) {
       const mi = this.mist[i]
