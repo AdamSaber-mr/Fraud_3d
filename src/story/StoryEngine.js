@@ -329,22 +329,29 @@ export default class StoryEngine {
   /** Slowly drifting wispy cloud layers + an occasional shooting star. */
   buildClouds() {
     const T = this.T
-    const makeTex = (count, alpha, rgb) => {
+    // A handful of separate wispy clouds (each a small cluster of soft puffs),
+    // with big gaps between them so the starry sky shows through.
+    const makeTex = (clusters, alpha, rgb) => {
       const W = 2048, H = 1024
       const c = document.createElement('canvas'); c.width = W; c.height = H
       const g = c.getContext('2d')
-      for (let i = 0; i < count; i++) {
-        const x = Math.random() * W
-        const y = H * (0.39 + Math.random() * 0.12)           // the thin band of open sky just above the skyline
-        const rx = 140 + Math.random() * 380
-        const flat = 0.26 + Math.random() * 0.3               // flattened → horizontal wisps
-        const a = alpha * (0.5 + Math.random() * 0.5)
-        g.save(); g.translate(x, y); g.scale(1, flat)
-        const rg = g.createRadialGradient(0, 0, 0, 0, 0, rx)
-        rg.addColorStop(0, 'rgba(' + rgb + ',' + a.toFixed(3) + ')')
-        rg.addColorStop(0.55, 'rgba(' + rgb + ',' + (a * 0.35).toFixed(3) + ')')
-        rg.addColorStop(1, 'rgba(0,0,0,0)')
-        g.fillStyle = rg; g.beginPath(); g.arc(0, 0, rx, 0, 6.28); g.fill(); g.restore()
+      for (let k = 0; k < clusters; k++) {
+        const cx = Math.random() * W
+        const cy = H * (0.40 + Math.random() * 0.09)          // thin band of open sky above the skyline
+        const puffs = 4 + ((Math.random() * 4) | 0)
+        for (let i = 0; i < puffs; i++) {
+          const x = cx + (Math.random() - 0.5) * 260
+          const y = cy + (Math.random() - 0.5) * 64
+          const rx = 45 + Math.random() * 95
+          const flat = 0.32 + Math.random() * 0.22
+          const a = alpha * (0.5 + Math.random() * 0.5)
+          g.save(); g.translate(x, y); g.scale(1, flat)
+          const rg = g.createRadialGradient(0, 0, 0, 0, 0, rx)
+          rg.addColorStop(0, 'rgba(' + rgb + ',' + a.toFixed(3) + ')')
+          rg.addColorStop(0.5, 'rgba(' + rgb + ',' + (a * 0.4).toFixed(3) + ')')
+          rg.addColorStop(1, 'rgba(0,0,0,0)')
+          g.fillStyle = rg; g.beginPath(); g.arc(0, 0, rx, 0, 6.28); g.fill(); g.restore()
+        }
       }
       const tex = new T.CanvasTexture(c); this._disposables.push(tex); return tex
     }
@@ -355,8 +362,8 @@ export default class StoryEngine {
       m.renderOrder = 0
       this.scene.add(m); this.clouds.push({ m, spd })
     }
-    dome(2330, makeTex(150, 0.42, '198,210,236'), 0.0007)
-    dome(2290, makeTex(105, 0.3, '170,150,205'), -0.00045)
+    dome(2330, makeTex(8, 0.4, '198,210,236'), 0.0006)
+    dome(2290, makeTex(6, 0.28, '170,150,205'), -0.0004)
 
     // Shooting star: a short bright streak that crosses the upper sky now and then.
     const g2 = new T.BufferGeometry()
