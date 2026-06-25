@@ -583,10 +583,7 @@ export default class StoryEngine {
     const bx = 26, by = 122, bw = W - 52, bh = 6
     g.fillStyle = 'rgba(255,255,255,0.08)'; this.roundRect(g, bx, by, bw, bh, 3); g.fill()
     g.fillStyle = tx.col; this.roundRect(g, bx, by, Math.max(6, bw * tx.score / 100), bh, 3); g.fill()
-    // verdict pill + score number
-    g.fillStyle = tx.col; g.beginPath(); g.arc(bx + 6, 160, 5, 0, 6.28); g.fill()
-    g.font = '600 18px ' + MONO; g.textAlign = 'left'
-    g.fillText(tx.label, bx + 18, 166)
+    // score number (verdict is conveyed by the accent bar colour, no badge)
     g.fillStyle = '#7a86c0'; g.font = '500 17px ' + MONO; g.textAlign = 'right'
     g.fillText('score ' + tx.score, W - 26, 166)
     g.textAlign = 'left'
