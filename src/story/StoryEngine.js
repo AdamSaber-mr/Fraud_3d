@@ -186,6 +186,7 @@ export default class StoryEngine {
 
     this.buildEnv()
     this.buildSky()
+    this.buildClouds()
     this.buildLights()
     this.buildDataFloor()
     this.buildCity()
@@ -323,6 +324,46 @@ export default class StoryEngine {
     const moon = new T.Sprite(new T.SpriteMaterial({ map: moonTex, transparent: true, depthWrite: false, fog: false, blending: T.AdditiveBlending }))
     moon.scale.set(170, 170, 1); moon.position.set(620, 720, -1650)
     this.scene.add(moon); this.moon = moon
+  }
+
+  /** Slowly drifting wispy cloud layers + an occasional shooting star. */
+  buildClouds() {
+    const T = this.T
+    const makeTex = (count, alpha, rgb) => {
+      const W = 2048, H = 1024
+      const c = document.createElement('canvas'); c.width = W; c.height = H
+      const g = c.getContext('2d')
+      for (let i = 0; i < count; i++) {
+        const x = Math.random() * W
+        const y = H * (0.5 + (Math.random() - 0.5) * 0.42)   // concentrated near the horizon
+        const rx = 90 + Math.random() * 280
+        const flat = 0.22 + Math.random() * 0.28              // flattened → horizontal wisps
+        const a = alpha * (0.3 + Math.random() * 0.7)
+        g.save(); g.translate(x, y); g.scale(1, flat)
+        const rg = g.createRadialGradient(0, 0, 0, 0, 0, rx)
+        rg.addColorStop(0, 'rgba(' + rgb + ',' + a.toFixed(3) + ')')
+        rg.addColorStop(0.55, 'rgba(' + rgb + ',' + (a * 0.35).toFixed(3) + ')')
+        rg.addColorStop(1, 'rgba(0,0,0,0)')
+        g.fillStyle = rg; g.beginPath(); g.arc(0, 0, rx, 0, 6.28); g.fill(); g.restore()
+      }
+      const tex = new T.CanvasTexture(c); this._disposables.push(tex); return tex
+    }
+    this.clouds = []
+    const dome = (radius, tex, spd) => {
+      const m = new T.Mesh(new T.SphereGeometry(radius, 48, 24),
+        new T.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0.92, side: T.BackSide, depthWrite: false, fog: false }))
+      m.renderOrder = 0
+      this.scene.add(m); this.clouds.push({ m, spd })
+    }
+    dome(2330, makeTex(95, 0.11, '155,165,205'), 0.00008)
+    dome(2290, makeTex(70, 0.09, '120,108,168'), -0.00005)
+
+    // Shooting star: a short bright streak that crosses the upper sky now and then.
+    const g2 = new T.BufferGeometry()
+    g2.setAttribute('position', new T.BufferAttribute(new Float32Array(6), 3))
+    this.shootMat = new T.LineBasicMaterial({ color: 0xdfe8ff, transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending })
+    this.shootLine = new T.Line(g2, this.shootMat); this.shootLine.frustumCulled = false; this.scene.add(this.shootLine)
+    this.shoot = { active: false, next: 2 + Math.random() * 6, t: 0 }
   }
 
   buildLights() {
@@ -1184,6 +1225,35 @@ export default class StoryEngine {
       if (this.starsBright) this.starsBright.material.opacity = 0.7 + 0.2 * Math.sin(now * 0.0012)
     }
     if (this.motes) this.motes.rotation.y += 0.00012
+
+    // drifting clouds
+    if (this.clouds) for (let i = 0; i < this.clouds.length; i++) this.clouds[i].m.rotation.y += this.clouds[i].spd
+
+    // occasional shooting star
+    if (this.shoot) {
+      const sh = this.shoot
+      if (!sh.active) {
+        sh.next -= dt
+        if (sh.next <= 0) {
+          sh.active = true; sh.t = 0
+          const ang = Math.random() * Math.PI * 2
+          sh.x = Math.cos(ang) * 950; sh.z = Math.sin(ang) * 950; sh.y = 700 + Math.random() * 420
+          const d = Math.random() * Math.PI * 2
+          sh.dx = Math.cos(d); sh.dz = Math.sin(d); sh.dy = -0.4 - Math.random() * 0.45
+          sh.len = 130; sh.speed = 1500
+        }
+      } else {
+        sh.t += dt
+        const u = sh.t / 0.9
+        const tr = sh.speed * sh.t
+        const hx = sh.x + sh.dx * tr, hy = sh.y + sh.dy * tr, hz = sh.z + sh.dz * tr
+        const pos = this.shootLine.geometry.attributes.position
+        pos.setXYZ(0, hx - sh.dx * sh.len, hy - sh.dy * sh.len, hz - sh.dz * sh.len)
+        pos.setXYZ(1, hx, hy, hz); pos.needsUpdate = true
+        this.shootMat.opacity = Math.sin(Math.min(1, u) * Math.PI) * 0.9
+        if (u >= 1) { sh.active = false; sh.next = 5 + Math.random() * 9; this.shootMat.opacity = 0 }
+      }
+    }
     if (this.mist) for (let i = 0; i < this.mist.length; i++) {
       const mi = this.mist[i]
       mi.s.position.x = mi.x + Math.sin(now * 0.00006 + mi.phase) * 50
