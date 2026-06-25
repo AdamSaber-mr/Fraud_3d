@@ -31,7 +31,7 @@ export default class StoryEngine {
     this.mouse = { x: 0, y: 0 }; this.mouseT = { x: 0, y: 0 }; this._lastT = 0
     this.ending = false; this.endDone = false; this._inited = false
     this.planes = []; this.tags = []; this.flows = []; this.risers = []
-    this.roofTops = []; this.beaconPts = []; this.heroMats = []
+    this.roofTops = []; this.beaconPts = []; this.heroMats = []; this.signSpots = []
     this._disposables = []
   }
 
@@ -193,6 +193,7 @@ export default class StoryEngine {
     this.buildHolos()
     this.buildMotes()
     this.buildMist()
+    this.buildBillboards()
     this.buildStars()
     this.buildKeyframes()
     this.applyTheme()
@@ -358,11 +359,19 @@ export default class StoryEngine {
     return mat
   }
 
-  /** A detailed solid hero tower: stacked setbacks, cornice caps and a spire. */
-  buildHeroTower(x, z, height, baseHex, tintHex) {
+  /**
+   * A detailed solid hero tower with a distinct silhouette per style:
+   * 'spire'   — slender, aggressive, a dramatic needle (the anomaly);
+   * 'artdeco' — broad, stepped Empire-State-style crown (the examined tower).
+   */
+  buildHeroTower(x, z, height, baseHex, tintHex, style) {
     const T = this.T
-    const profile = [[0.46, 1.0], [0.26, 0.78], [0.16, 0.58], [0.12, 0.4]]
-    const W = 20, D = 20, OV = 2.5
+    const OV = 2.5
+    const spire = style === 'spire'
+    const profile = spire
+      ? [[0.58, 1.0], [0.27, 0.8], [0.15, 0.6]]
+      : [[0.4, 1.0], [0.22, 0.82], [0.16, 0.64], [0.12, 0.48], [0.1, 0.34]]
+    const W = spire ? 17 : 24, D = spire ? 17 : 24
     let baseY = 0
     profile.forEach(([hf, wf]) => {
       const hh = height * hf, w = W * wf, d = D * wf, boxH = hh + OV
@@ -373,10 +382,31 @@ export default class StoryEngine {
       cap.position.set(x, baseY + hh, z); this.scene.add(cap)
       baseY += hh
     })
-    const spire = new T.Mesh(new T.CylinderGeometry(0.4, 1.6, height * 0.12, 8), this.capMat())
-    spire.position.set(x, baseY + height * 0.06, z); this.scene.add(spire)
+
+    // distinct crown
+    const tipMat = new T.MeshStandardMaterial({ color: tintHex, emissive: tintHex, emissiveIntensity: 1.1, roughness: 0.3, metalness: 0.45 })
+    if (spire) {
+      const needleH = height * 0.26
+      const needle = new T.Mesh(new T.ConeGeometry(1.6, needleH, 12), this.capMat())
+      needle.position.set(x, baseY + needleH / 2, z); this.scene.add(needle)
+      const tip = new T.Mesh(new T.SphereGeometry(1.4, 14, 14), tipMat)
+      tip.position.set(x, baseY + needleH, z); this.scene.add(tip)
+      baseY += needleH
+    } else {
+      let cw = W * 0.36, ch = 4, cy = baseY
+      for (let s = 0; s < 4; s++) {
+        const box = new T.Mesh(new T.BoxGeometry(cw, ch, cw), this.capMat())
+        box.position.set(x, cy + ch / 2, z); this.scene.add(box)
+        cy += ch; cw *= 0.72; ch *= 0.92
+      }
+      const mast = new T.Mesh(new T.CylinderGeometry(0.3, 0.5, height * 0.1, 8), this.capMat())
+      mast.position.set(x, cy + height * 0.05, z); this.scene.add(mast)
+      const tip = new T.Mesh(new T.SphereGeometry(1.1, 14, 14), tipMat)
+      tip.position.set(x, cy + height * 0.1, z); this.scene.add(tip)
+      baseY = cy + height * 0.1
+    }
     this.roofTops.push(x, baseY, z)
-    this.beaconPts.push(x, baseY + height * 0.12, z)
+    this.beaconPts.push(x, baseY + 1, z)
   }
 
   buildCity() {
@@ -425,6 +455,7 @@ export default class StoryEngine {
       const roofY = baseY
       this.roofTops.push(x, roofY, z)
       if (totalH > 52) this.beaconPts.push(x, roofY + 1, z)
+      if (totalH > 30 && totalH < 78 && Math.random() < 0.14) this.signSpots.push({ x, z, w: W, d: D, h: totalH })
 
       // Chunky, embedded rooftop structures (never thin → never shimmer).
       if (totalH > 70) {
@@ -517,9 +548,9 @@ export default class StoryEngine {
       this.redLights = new T.Points(g, m); this.redLights.frustumCulled = false; scene.add(this.redLights)
     }
 
-    // The two hero towers, standing among the city.
-    this.buildHeroTower(RED.x, RED.z, this.ANOM_H, 0x7e2230, 0xff4d5e)
-    this.buildHeroTower(BLUE.x, BLUE.z, this.EXAM_H, 0x1d3a72, 0x4f8bff)
+    // The two hero towers, each with its own silhouette.
+    this.buildHeroTower(RED.x, RED.z, this.ANOM_H, 0x7e2230, 0xff4d5e, 'spire')
+    this.buildHeroTower(BLUE.x, BLUE.z, this.EXAM_H, 0x1d3a72, 0x4f8bff, 'artdeco')
   }
 
   makeHoloSprite(x, y, z, sw, sh) {
@@ -760,6 +791,47 @@ export default class StoryEngine {
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(arr, 3))
     this.motes = new T.Points(g, new T.PointsMaterial({ color: 0x6c7cff, size: 1.7, map: this.softTex(), transparent: true, opacity: 0.38, sizeAttenuation: true, blending: T.AdditiveBlending, depthWrite: false }))
     this.scene.add(this.motes)
+  }
+
+  billboardTex(hex) {
+    const T = this.T
+    const col = '#' + new T.Color(hex).getHexString()
+    const c = document.createElement('canvas'); c.width = 256; c.height = 128
+    const g = c.getContext('2d')
+    g.fillStyle = 'rgba(8,11,24,0.92)'; this.roundRect(g, 6, 6, 244, 116, 12); g.fill()
+    g.strokeStyle = col; g.lineWidth = 3; this.roundRect(g, 6, 6, 244, 116, 12); g.stroke()
+    g.fillStyle = col
+    this.roundRect(g, 24, 28, 150, 18, 5); g.fill()
+    g.globalAlpha = 0.55
+    this.roundRect(g, 24, 58, 120, 11, 4); g.fill()
+    this.roundRect(g, 24, 78, 188, 11, 4); g.fill()
+    g.globalAlpha = 1
+    for (let i = 0; i < 6; i++) { g.beginPath(); g.arc(36 + i * 18, 106, 4, 0, 6.28); g.fill() }
+    const tex = new T.CanvasTexture(c); this._disposables.push(tex)
+    return tex
+  }
+
+  /** A modest set of tasteful neon signs on building facades. */
+  buildBillboards() {
+    const T = this.T
+    const cols = [0x8b7dff, 0x4f8bff, 0xffb454, 0xff6fae, 0x5fd2f0]
+    const spots = this.signSpots.slice().sort(() => Math.random() - 0.5).slice(0, 12)
+    this.billboards = []
+    spots.forEach((sp) => {
+      const hex = cols[(Math.random() * cols.length) | 0]
+      const wq = Math.min(sp.w, sp.d) * 0.85 + 5, hq = wq * 0.5
+      const mat = new T.MeshBasicMaterial({ map: this.billboardTex(hex), transparent: true, opacity: 0.92, side: T.DoubleSide, depthWrite: false })
+      const m = new T.Mesh(new T.PlaneGeometry(wq, hq), mat)
+      const y = sp.h * 0.55
+      const face = (Math.random() * 4) | 0
+      let px = sp.x, pz = sp.z
+      if (face === 0) { px = sp.x + sp.w / 2 + 0.6; m.rotation.y = Math.PI / 2 }
+      else if (face === 1) { px = sp.x - sp.w / 2 - 0.6; m.rotation.y = -Math.PI / 2 }
+      else if (face === 2) { pz = sp.z + sp.d / 2 + 0.6 }
+      else { pz = sp.z - sp.d / 2 - 0.6; m.rotation.y = Math.PI }
+      m.position.set(px, y, pz); this.scene.add(m)
+      this.billboards.push(m)
+    })
   }
 
   /** Soft drifting haze pools low among the buildings for atmospheric depth. */
