@@ -337,12 +337,12 @@ export default class StoryEngine {
       const g = c.getContext('2d')
       for (let k = 0; k < clusters; k++) {
         const cx = Math.random() * W
-        const cy = H * (0.40 + Math.random() * 0.09)          // thin band of open sky above the skyline
-        const puffs = 4 + ((Math.random() * 4) | 0)
+        const cy = H * (0.35 + Math.random() * 0.16)          // scattered at varied heights above the skyline
+        const puffs = 3 + ((Math.random() * 3) | 0)
         for (let i = 0; i < puffs; i++) {
-          const x = cx + (Math.random() - 0.5) * 260
-          const y = cy + (Math.random() - 0.5) * 64
-          const rx = 45 + Math.random() * 95
+          const x = cx + (Math.random() - 0.5) * 160          // tighter → compact, distinct clouds
+          const y = cy + (Math.random() - 0.5) * 46
+          const rx = 32 + Math.random() * 78
           const flat = 0.32 + Math.random() * 0.22
           const a = alpha * (0.5 + Math.random() * 0.5)
           g.save(); g.translate(x, y); g.scale(1, flat)
@@ -362,8 +362,8 @@ export default class StoryEngine {
       m.renderOrder = 0
       this.scene.add(m); this.clouds.push({ m, spd })
     }
-    dome(2330, makeTex(8, 0.4, '198,210,236'), 0.0006)
-    dome(2290, makeTex(6, 0.28, '170,150,205'), -0.0004)
+    dome(2330, makeTex(11, 0.4, '198,210,236'), 0.0006)
+    dome(2290, makeTex(8, 0.28, '170,150,205'), -0.0004)
 
     // Shooting star: a short bright streak that crosses the upper sky now and then.
     const g2 = new T.BufferGeometry()
