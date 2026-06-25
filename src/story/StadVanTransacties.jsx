@@ -8,7 +8,7 @@ const TEXT_SHADOW_HEAD = '0 1px 2px rgba(0,0,0,0.6),0 2px 24px rgba(3,7,16,0.85)
 const TEXT_SHADOW_HEAD_BIG = '0 1px 2px rgba(0,0,0,0.5),0 2px 36px rgba(3,7,16,0.88)'
 const TEXT_SHADOW_BODY = '0 1px 2px rgba(0,0,0,0.65),0 2px 16px rgba(3,7,16,0.82)'
 
-const kicker = (color = '#5fceec', spacing = '0.28em', mb = 22) => ({
+const kicker = (color = '#8b93ff', spacing = '0.28em', mb = 22) => ({
   fontFamily: MONO, fontSize: 13, letterSpacing: spacing,
   textTransform: 'uppercase', color, marginBottom: mb,
 })
@@ -38,32 +38,32 @@ const centerBlock = {
 
 const CHAPTERS = [
   {
-    label: '01 · Wat het is', labelColor: '#5fceec',
-    title: <>Fraude opsporen met <span style={{ color: '#5fd2f0' }}>machine learning</span></>,
+    label: '01 · Wat het is', labelColor: '#8b93ff',
+    title: <>Fraude opsporen met <span style={{ color: '#8ea2ff' }}>machine learning</span></>,
     text: 'Elke transactie is een gebouw in deze stad. Eén model bekijkt ze allemaal en markeert automatisch de betalingen die niet kloppen — op grote schaal.',
     maxW: '44ch',
   },
   {
-    label: '02 · Leren zonder labels', labelColor: '#5fceec',
-    title: <>Het leert hoe <span style={{ color: '#5fd2f0' }}>‘gewoon’</span> eruitziet</>,
+    label: '02 · Leren zonder labels', labelColor: '#8b93ff',
+    title: <>Het leert hoe <span style={{ color: '#8ea2ff' }}>‘gewoon’</span> eruitziet</>,
     text: <>Het model heeft geen voorbeelden van fraude nodig. Het leert simpelweg hoe een normale betaling eruitziet. Alles wat daar sterk van afwijkt, valt vanzelf op. Dat heet <span style={{ color: '#cdd9ec' }}>unsupervised learning</span>.</>,
     maxW: '46ch',
   },
   {
-    label: '03 · Willekeurige sneden', labelColor: '#5fceec',
-    title: <>Het <span style={{ color: '#5fd2f0' }}>Isolation Forest</span></>,
+    label: '03 · Willekeurige sneden', labelColor: '#8b93ff',
+    title: <>Het <span style={{ color: '#8ea2ff' }}>Isolation Forest</span></>,
     text: 'Het model trekt duizenden willekeurige sneden door de data om de punten van elkaar te scheiden. Tweehonderd ‘bomen’ werken samen aan één oordeel.',
     maxW: '46ch',
   },
   {
-    label: '04 · Normaal vs. afwijkend', labelColor: '#d98a8a',
-    title: <>De <span style={{ color: '#f0837f' }}>eenling</span> aan de rand</>,
+    label: '04 · Normaal vs. afwijkend', labelColor: '#ff8a93',
+    title: <>De <span style={{ color: '#ff6b7a' }}>eenling</span> aan de rand</>,
     text: 'Een gewone betaling zit verstopt tussen duizenden soortgelijke — die kost veel sneden om te isoleren. Een afwijkende betaling staat alleen, en is al na een paar sneden gevonden. Hoe sneller geïsoleerd, hoe hoger de risicoscore.',
     maxW: '46ch',
   },
   {
-    label: '05 · Waar het naar kijkt', labelColor: '#5fceec',
-    title: <><span style={{ color: '#5fd2f0' }}>Gedrag</span>, geen namen</>,
+    label: '05 · Waar het naar kijkt', labelColor: '#8b93ff',
+    title: <><span style={{ color: '#8ea2ff' }}>Gedrag</span>, geen namen</>,
     text: 'Niet wíe er betaalt, maar hóe. Een groot bedrag, midden in de nacht, op een onbekende plek, eenmalig — dat valt op.',
     maxW: '46ch',
     features: ['— BEDRAG', '— TIJDSTIP', '— LOCATIE', '— FREQUENTIE'],
@@ -77,7 +77,7 @@ export default function StadVanTransacties({ onEnter }) {
   useEffect(() => {
     const engine = new StoryEngine({
       root: rootRef.current,
-      props: { skyColor: '#0e1a2e', accentColor: '#38bdf8', fraudColor: '#ef4444' },
+      props: { skyColor: '#06081a', accentColor: '#3f7bff', fraudColor: '#ff4d5e' },
       onEnter,
     })
     engineRef.current = engine
@@ -122,11 +122,11 @@ export default function StadVanTransacties({ onEnter }) {
 
       {/* INTRO */}
       <div data-block style={{ ...centerBlock, opacity: 1 }}>
-        <div style={kicker('#5fceec', '0.32em', 26)}>Machine Learning · Fraudedetectie</div>
+        <div style={kicker('#8b93ff', '0.32em', 26)}>Machine Learning · Fraudedetectie</div>
         <h1 style={{
           margin: 0, fontFamily: SANS, fontWeight: 600, fontSize: 'clamp(44px,8vw,104px)',
           lineHeight: 1.0, letterSpacing: '-0.02em', color: '#eef3fb', textShadow: TEXT_SHADOW_HEAD_BIG,
-        }}>De stad van<br /><span style={{ color: '#5fd2f0' }}>transacties</span></h1>
+        }}>De stad van<br /><span style={{ color: '#8ea2ff' }}>transacties</span></h1>
         <p style={{ ...body, margin: '30px auto 0', maxWidth: '50ch', fontSize: 'clamp(15px,1.3vw,19px)' }}>
           Elke nacht stroomt er een wereld aan betalingen door één systeem. Scroll mee en ontdek hoe een model de afwijkingen vindt — zonder ooit te weten wat fraude ís.
         </p>
@@ -141,7 +141,7 @@ export default function StadVanTransacties({ onEnter }) {
           {ch.features && (
             <div style={{
               marginTop: 26, display: 'flex', flexWrap: 'wrap', gap: '20px 26px',
-              fontFamily: MONO, fontSize: 12, letterSpacing: '0.18em', color: '#6fb6e6',
+              fontFamily: MONO, fontSize: 12, letterSpacing: '0.18em', color: '#8b93ff',
             }}>
               {ch.features.map((f) => <span key={f}>{f}</span>)}
             </div>
@@ -151,11 +151,11 @@ export default function StadVanTransacties({ onEnter }) {
 
       {/* FINALE */}
       <div data-block style={{ ...centerBlock, opacity: 0 }}>
-        <div style={kicker('#5fceec', '0.32em', 24)}>Klaar?</div>
+        <div style={kicker('#8b93ff', '0.32em', 24)}>Klaar?</div>
         <h2 style={{
           ...h2, fontSize: 'clamp(40px,6.5vw,86px)', lineHeight: 1.02,
           letterSpacing: '-0.02em', color: '#eef3fb', textShadow: TEXT_SHADOW_HEAD_BIG,
-        }}>Stap in het <span style={{ color: '#5fd2f0' }}>dashboard</span></h2>
+        }}>Stap in het <span style={{ color: '#8ea2ff' }}>dashboard</span></h2>
         <p style={{ ...body, margin: '28px auto 0', maxWidth: '48ch', fontSize: 'clamp(15px,1.3vw,19px)' }}>
           Je hebt gezien hoe het denkt. Verken nu de echte transacties, scoor demodata of je eigen CSV, en zie de verdachte gevallen oplichten.
         </p>

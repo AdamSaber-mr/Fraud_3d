@@ -2,10 +2,10 @@
 html,body{margin:0;padding:0;background:#0a0e1a;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;}
 body{overflow-x:hidden;font-family:'Space Grotesk',system-ui,sans-serif;}
 #root{min-height:100%;}
-::selection{background:#38bdf8;color:#06121f;}
+::selection{background:#6c5cff;color:#eef3fb;}
 
 /* style-hover helper, ported from the Claude Design runtime as a CSS rule */
 [data-hover-lift]{transition:transform .2s ease,background .2s ease;}
-[data-hover-lift]:hover{transform:translateY(-2px);background:#5cc8fb;}
+[data-hover-lift]:hover{transform:translateY(-2px);background:#7c6cff;}
 [data-hover-soft]{transition:background .2s ease,color .2s ease;}
 [data-hover-soft]:hover{background:#1c2942;color:#eaf1fb;}
