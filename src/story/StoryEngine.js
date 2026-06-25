@@ -143,7 +143,7 @@ export default class StoryEngine {
     const scene = new T.Scene()
     scene.background = new T.Color(0x06081a)
     // Fog colour matches the sky horizon so the distant city dissolves cleanly.
-    scene.fog = new T.Fog(0x0c1232, 380, 2050)
+    scene.fog = new T.Fog(0x0c1232, 460, 1750)
 
     // near=4 (not 0.1) keeps the depth buffer precise enough across the huge
     // scene to avoid z-fighting flicker; the camera never gets within 4 units
@@ -316,8 +316,10 @@ export default class StoryEngine {
     )
     glow.rotation.x = -Math.PI / 2; glow.position.y = 0.08; scene.add(glow); this.floorGlow = glow
 
-    const grid = new T.GridHelper(3400, 210, 0x222a55, 0x0e1230)
-    grid.material.transparent = true; grid.material.opacity = 0.2; grid.position.y = 0.05; scene.add(grid)
+    // Keep the street grid only under the city so no "map" lines show on the
+    // empty ground beyond it.
+    const grid = new T.GridHelper(1300, 80, 0x222a55, 0x0e1230)
+    grid.material.transparent = true; grid.material.opacity = 0.22; grid.position.y = 0.05; scene.add(grid)
   }
 
   /** The window-facade shader injection, shared by the city and the hero towers. */
@@ -926,12 +928,12 @@ export default class StoryEngine {
     this.kfP = [0, S, 2 * S, 3 * S, 4 * S, 5 * S, 1]
     // Elevated 3/4 hero shots for ch4 (red) and ch5 (blue) so the towers read clearly.
     this.kfPos = [
-      V(0, 320, 720), V(140, 170, 430), V(-120, 95, 240), V(40, 165, 170),
-      V(A.x - 70, 125, A.z + 210), V(E.x + 90, 120, E.z + 205), V(0, 230, 520),
+      V(0, 175, 600), V(120, 150, 420), V(-120, 95, 240), V(40, 165, 170),
+      V(A.x - 70, 125, A.z + 210), V(E.x + 90, 120, E.z + 205), V(0, 200, 540),
     ]
     this.kfLook = [
-      V(0, 70, 0), V(0, 85, -110), V(50, 65, -160), V(-10, 80, -190),
-      V(A.x, 82, A.z), V(E.x, 78, E.z), V(0, 80, -60),
+      V(0, 86, -260), V(0, 82, -150), V(50, 65, -160), V(-10, 80, -190),
+      V(A.x, 82, A.z), V(E.x, 78, E.z), V(0, 88, -150),
     ]
     this.posCurve = new T.CatmullRomCurve3(this.kfPos, false, 'centripetal', 0.5)
     this.lookCurve = new T.CatmullRomCurve3(this.kfLook, false, 'centripetal', 0.5)
