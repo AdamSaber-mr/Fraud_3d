@@ -142,7 +142,10 @@ export default class StoryEngine {
     scene.background = new T.Color(0x06081a)
     scene.fog = new T.Fog(0x080a1e, 320, 1800)
 
-    const camera = new T.PerspectiveCamera(52, w / h, 0.1, 5000)
+    // near=4 (not 0.1) keeps the depth buffer precise enough across the huge
+    // scene to avoid z-fighting flicker; the camera never gets within 4 units
+    // of any geometry. far stays large so the sky dome (r=2400) never clips.
+    const camera = new T.PerspectiveCamera(52, w / h, 4, 5000)
 
     scene.add(new T.AmbientLight(0x141a38, 0.34))
     const key = new T.DirectionalLight(0xbcc6ff, 0.42); key.position.set(180, 340, 140); scene.add(key)
