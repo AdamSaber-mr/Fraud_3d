@@ -234,38 +234,77 @@ export default class StoryEngine {
 
   buildSky() {
     const T = this.T
-    const W = 1024, H = 512
+    const W = 2048, H = 1024
     const c = document.createElement('canvas'); c.width = W; c.height = H
     const g = c.getContext('2d')
-    // Smooth zenith→horizon→nadir gradient (horizon sits at v≈0.5).
+
+    // 1. Atmospheric gradient: deep zenith → blue horizon → dark nadir (v≈0.5 = horizon).
     const grd = g.createLinearGradient(0, 0, 0, H)
-    grd.addColorStop(0.00, '#04050f')
-    grd.addColorStop(0.32, '#070b1e')
-    grd.addColorStop(0.46, '#0e1532')
-    grd.addColorStop(0.52, '#1a2350')
-    grd.addColorStop(0.58, '#12193c')
-    grd.addColorStop(0.74, '#0a0f24')
-    grd.addColorStop(1.00, '#05070f')
+    grd.addColorStop(0.00, '#04060f')
+    grd.addColorStop(0.30, '#070b1e')
+    grd.addColorStop(0.44, '#0d1430')
+    grd.addColorStop(0.50, '#182347')
+    grd.addColorStop(0.55, '#1e2748')
+    grd.addColorStop(0.63, '#11172f')
+    grd.addColorStop(0.80, '#0a0f24')
+    grd.addColorStop(1.00, '#0a0e22')
     g.fillStyle = grd; g.fillRect(0, 0, W, H)
-    // Soft city-light glow on the horizon (two gentle hotspots, different hues).
-    const glow = (cx, cy, r, col) => {
-      const rg = g.createRadialGradient(cx, cy, 0, cx, cy, r)
+
+    // 2. Light-pollution glow rising from the horizon (warm + cool city light).
+    g.globalCompositeOperation = 'lighter'
+    const hglow = (cx, col, r) => {
+      const rg = g.createRadialGradient(cx, H * 0.52, 0, cx, H * 0.52, r)
       rg.addColorStop(0, col); rg.addColorStop(1, 'rgba(0,0,0,0)')
       g.fillStyle = rg; g.fillRect(0, 0, W, H)
     }
-    glow(W * 0.62, H * 0.52, W * 0.30, 'rgba(96,86,190,0.30)')
-    glow(W * 0.20, H * 0.54, W * 0.24, 'rgba(54,96,180,0.22)')
-    // Scattered fine stars baked into the dome for crisp far detail.
-    g.fillStyle = '#cdd9f0'
-    for (let i = 0; i < 240; i++) {
-      const sx = Math.random() * W, sy = Math.random() * H * 0.5
-      g.globalAlpha = 0.2 + Math.random() * 0.6
-      g.fillRect(sx, sy, Math.random() < 0.15 ? 2 : 1, Math.random() < 0.15 ? 2 : 1)
+    hglow(W * 0.30, 'rgba(120,90,185,0.26)', W * 0.20)
+    hglow(W * 0.55, 'rgba(185,120,85,0.18)', W * 0.16)
+    hglow(W * 0.80, 'rgba(64,108,190,0.22)', W * 0.20)
+
+    // star painter: weighted white/blue/warm tints, optional soft halo
+    const tint = () => { const r = Math.random(); return r < 0.72 ? '255,255,255' : r < 0.88 ? '198,214,255' : '255,224,198' }
+    const star = (x, y, s, a, glow) => {
+      const col = tint()
+      if (glow) {
+        const rg = g.createRadialGradient(x, y, 0, x, y, s * 5)
+        rg.addColorStop(0, 'rgba(' + col + ',' + (a * 0.7).toFixed(2) + ')'); rg.addColorStop(1, 'rgba(0,0,0,0)')
+        g.fillStyle = rg; g.beginPath(); g.arc(x, y, s * 5, 0, 6.28); g.fill()
+      }
+      g.fillStyle = 'rgba(' + col + ',' + a.toFixed(2) + ')'
+      g.beginPath(); g.arc(x, y, s, 0, 6.28); g.fill()
     }
-    g.globalAlpha = 1
+
+    // 3. Milky Way: a soft nebulous band of dense stars across the upper sky.
+    g.save()
+    g.translate(W * 0.5, H * 0.24); g.rotate(-0.34)
+    for (let i = 0; i < 70; i++) {
+      const bx = (Math.random() - 0.5) * W * 1.2, by = (Math.random() - 0.5) * H * 0.18
+      const rr = 40 + Math.random() * 130
+      const h = Math.random()
+      const col = h < 0.5 ? 'rgba(96,86,150,' : h < 0.82 ? 'rgba(120,92,150,' : 'rgba(150,120,108,'
+      const rg = g.createRadialGradient(bx, by, 0, bx, by, rr)
+      rg.addColorStop(0, col + (0.02 + Math.random() * 0.045).toFixed(3) + ')'); rg.addColorStop(1, 'rgba(0,0,0,0)')
+      g.fillStyle = rg; g.beginPath(); g.ellipse(bx, by, rr * 1.7, rr, 0, 0, 6.28); g.fill()
+    }
+    for (let i = 0; i < 1500; i++) {
+      const bx = (Math.random() - 0.5) * W * 1.25
+      const by = (Math.random() - 0.5) * (Math.random()) * H * 0.16
+      star(bx, by, 0.4 + Math.random() * 0.9, 0.25 + Math.random() * 0.65, Math.random() < 0.04)
+    }
+    g.restore()
+
+    // 4. General field stars above the horizon (few large, many tiny).
+    for (let i = 0; i < 1200; i++) {
+      const sx = Math.random() * W
+      const sy = Math.random() * H * 0.49
+      const s = 0.4 + Math.pow(Math.random(), 3) * 2.4
+      star(sx, sy, s, 0.22 + Math.random() * 0.6, Math.random() < 0.12)
+    }
+    g.globalCompositeOperation = 'source-over'
+
     const tex = new T.CanvasTexture(c)
     const dome = new T.Mesh(
-      new T.SphereGeometry(2400, 48, 24),
+      new T.SphereGeometry(2400, 64, 32),
       new T.MeshBasicMaterial({ map: tex, side: T.BackSide, fog: false, depthWrite: false })
     )
     dome.renderOrder = -1
@@ -917,10 +956,11 @@ export default class StoryEngine {
       const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(arr, 3))
       return g
     }
+    // The dome texture provides the dense field; a few bright 3D stars add
+    // parallax and a subtle twinkle on top.
     this.stars = new T.Group()
-    this.starsDim = new T.Points(shell(560), new T.PointsMaterial({ color: 0x9fb0d0, size: 1.4, transparent: true, opacity: 0.5, sizeAttenuation: true, fog: false }))
-    this.starsBright = new T.Points(shell(70), new T.PointsMaterial({ color: 0xdfe8ff, size: 2.6, map: this.softTex(), transparent: true, opacity: 0.85, sizeAttenuation: true, fog: false, blending: T.AdditiveBlending, depthWrite: false }))
-    this.stars.add(this.starsDim); this.stars.add(this.starsBright)
+    this.starsBright = new T.Points(shell(80), new T.PointsMaterial({ color: 0xdfe8ff, size: 2.6, map: this.softTex(), transparent: true, opacity: 0.85, sizeAttenuation: true, fog: false, blending: T.AdditiveBlending, depthWrite: false }))
+    this.stars.add(this.starsBright)
     this.scene.add(this.stars)
   }
 
