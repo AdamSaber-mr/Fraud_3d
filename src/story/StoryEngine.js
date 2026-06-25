@@ -511,9 +511,9 @@ export default class StoryEngine {
 
   makeHoloSprite(x, y, z, sw, sh) {
     const T = this.T
-    const canvas = document.createElement('canvas'); canvas.width = 320; canvas.height = 150
+    const canvas = document.createElement('canvas'); canvas.width = 384; canvas.height = 176
     const tex = new T.CanvasTexture(canvas)
-    const mat = new T.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, opacity: 0.9 })
+    const mat = new T.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, opacity: 0.95 })
     const sprite = new T.Sprite(mat)
     sprite.position.set(x, y, z); sprite.scale.set(sw, sh, 1)
     this.scene.add(sprite)
@@ -526,30 +526,45 @@ export default class StoryEngine {
       [-260, 96, -60], [-50, 128, 240], [240, 108, -210], [-340, 112, 70],
     ]
     spots.forEach(([x, y, z]) => {
-      const holo = this.makeHoloSprite(x, y, z, 52, 24.4)
+      const holo = this.makeHoloSprite(x, y, z, 56, 25.7)
       this.drawHolo(holo, this.randomTx())
       this.holos.push(holo)
     })
   }
 
+  /** A clean transaction card: accent bar, amount, score meter and verdict pill. */
   drawHolo(holo, tx) {
-    const g = holo.ctx
-    g.clearRect(0, 0, 320, 150)
-    g.fillStyle = 'rgba(7,11,26,0.84)'
-    this.roundRect(g, 6, 6, 308, 138, 12); g.fill()
-    g.strokeStyle = tx.col; g.lineWidth = 2
-    this.roundRect(g, 6, 6, 308, 138, 12); g.stroke()
-    g.fillStyle = '#6a78b0'; g.font = '500 18px monospace'
-    g.fillText('TX ' + tx.id, 22, 38)
-    g.fillStyle = '#4a4f7a'; g.font = '500 15px monospace'
-    g.fillText('score ' + tx.score, 210, 38)
-    g.fillStyle = '#eef3fb'; g.font = '600 34px monospace'
-    g.fillText('€ ' + tx.amt.toFixed(2), 22, 86)
-    g.fillStyle = '#8e96c0'; g.font = '500 17px monospace'
-    g.fillText(tx.hh + ':' + tx.mm, 22, 122)
+    const g = holo.ctx, W = 384, H = 176
+    const MONO = "'IBM Plex Mono', monospace"
+    g.clearRect(0, 0, W, H)
+    // panel
+    g.fillStyle = 'rgba(10,14,30,0.88)'
+    this.roundRect(g, 4, 4, W - 8, H - 8, 18); g.fill()
+    g.lineWidth = 1.5; g.strokeStyle = 'rgba(150,165,220,0.18)'
+    this.roundRect(g, 4, 4, W - 8, H - 8, 18); g.stroke()
+    // verdict accent bar
     g.fillStyle = tx.col
-    g.beginPath(); g.arc(150, 116, 6, 0, 6.28); g.fill()
-    g.font = '600 18px monospace'; g.fillText(tx.label, 166, 122)
+    this.roundRect(g, 26, 20, 64, 5, 2.5); g.fill()
+    // header: TX id (left), time (right)
+    g.textBaseline = 'alphabetic'
+    g.fillStyle = '#7a86c0'; g.font = '500 19px ' + MONO; g.textAlign = 'left'
+    g.fillText('TX ' + tx.id, 26, 54)
+    g.fillStyle = '#5a648f'; g.textAlign = 'right'
+    g.fillText(tx.hh + ':' + tx.mm, W - 26, 54)
+    // amount
+    g.fillStyle = '#eef3fb'; g.font = '600 40px ' + MONO; g.textAlign = 'left'
+    g.fillText('€ ' + tx.amt.toLocaleString('nl-NL', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), 26, 106)
+    // score meter
+    const bx = 26, by = 122, bw = W - 52, bh = 6
+    g.fillStyle = 'rgba(255,255,255,0.08)'; this.roundRect(g, bx, by, bw, bh, 3); g.fill()
+    g.fillStyle = tx.col; this.roundRect(g, bx, by, Math.max(6, bw * tx.score / 100), bh, 3); g.fill()
+    // verdict pill + score number
+    g.fillStyle = tx.col; g.beginPath(); g.arc(bx + 6, 160, 5, 0, 6.28); g.fill()
+    g.font = '600 18px ' + MONO; g.textAlign = 'left'
+    g.fillText(tx.label, bx + 18, 166)
+    g.fillStyle = '#7a86c0'; g.font = '500 17px ' + MONO; g.textAlign = 'right'
+    g.fillText('score ' + tx.score, W - 26, 166)
+    g.textAlign = 'left'
     holo.tex.needsUpdate = true
   }
 
@@ -676,15 +691,26 @@ export default class StoryEngine {
 
   buildPlanes() {
     const T = this.T, scene = this.scene
+    // Soft glowing sheet: brightest through the middle, fading to the edges, so
+    // each cut reads as a clean light-curtain rather than a flat block.
+    const c = document.createElement('canvas'); c.width = 8; c.height = 256
+    const g = c.getContext('2d')
+    const grd = g.createLinearGradient(0, 0, 0, 256)
+    grd.addColorStop(0, 'rgba(255,255,255,0)')
+    grd.addColorStop(0.5, 'rgba(255,255,255,0.5)')
+    grd.addColorStop(1, 'rgba(255,255,255,0)')
+    g.fillStyle = grd; g.fillRect(0, 0, 8, 256)
+    const tex = new T.CanvasTexture(c); this._disposables.push(tex)
+
     const group = new T.Group(); scene.add(group); this.planeGroup = group
-    const N = 8
+    const N = 7
     for (let i = 0; i < N; i++) {
       const axis = i % 2 === 0 ? 'x' : 'z'
-      const pg = new T.PlaneGeometry(1100, 280)
-      const pm = new T.MeshBasicMaterial({ color: 0x3f7bff, transparent: true, opacity: 0, side: T.DoubleSide, depthWrite: false, blending: T.AdditiveBlending })
+      const pg = new T.PlaneGeometry(1200, 300)
+      const pm = new T.MeshBasicMaterial({ map: tex, color: 0x3f7bff, transparent: true, opacity: 0, side: T.DoubleSide, depthWrite: false, blending: T.AdditiveBlending })
       const mesh = new T.Mesh(pg, pm)
       if (axis === 'x') mesh.rotation.y = Math.PI / 2
-      mesh.position.set(0, 140, 0)
+      mesh.position.set(0, 150, 0)
       const edges = new T.LineSegments(new T.EdgesGeometry(pg), new T.LineBasicMaterial({ color: 0x9fb4ff, transparent: true, opacity: 0 }))
       mesh.add(edges); group.add(mesh)
       this.planes.push({ mesh, pm, edges, axis, i })
@@ -882,15 +908,17 @@ export default class StoryEngine {
       }
     }
 
-    // ch3 — Isolation Forest: sweeping cuts through the city
-    const l3 = clamp((p - (3 / 6 - 0.083)) / 0.16)
+    // ch3 — Isolation Forest: clean light-curtains slicing through the city,
+    // staggered and eased so the cuts glide in one after another.
+    const l3 = clamp((p - (0.5 - 0.085)) / 0.17)
     const env3 = Math.sin(Math.PI * l3)
     this.planes.forEach((pl, i) => {
-      const frac = clamp(l3 * 1.5 - i * 0.09)
-      const sweep = -540 + frac * 1080
+      const frac = clamp(l3 * 1.4 - i * 0.08)
+      const ease = frac * frac * (3 - 2 * frac)
+      const sweep = -580 + ease * 1160
       if (pl.axis === 'x') pl.mesh.position.x = sweep; else pl.mesh.position.z = sweep
-      pl.pm.opacity = Math.max(0, env3 * (0.04 + 0.02 * Math.sin(now * 0.003 + i)))
-      pl.edges.material.opacity = env3 * 0.55
+      pl.pm.opacity = env3 * 0.16
+      pl.edges.material.opacity = env3 * 0.7
       pl.mesh.visible = env3 > 0.01
     })
 
