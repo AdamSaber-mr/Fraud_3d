@@ -4,6 +4,8 @@ import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js'
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js'
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js'
 import { GammaCorrectionShader } from 'three/examples/jsm/shaders/GammaCorrectionShader.js'
+import { BokehPass } from 'three/examples/jsm/postprocessing/BokehPass.js'
+import { Reflector } from 'three/examples/jsm/objects/Reflector.js'
 
 /**
  * "De stad van transacties" — scroll-driven 3D story engine.
@@ -151,14 +153,24 @@ export default class StoryEngine {
     const key = new T.DirectionalLight(0xbcc6ff, 0.42); key.position.set(180, 340, 140); scene.add(key)
     const fill = new T.DirectionalLight(0x2a3a6e, 0.22); fill.position.set(-220, 110, -180); scene.add(fill)
 
-    const ground = new T.Mesh(new T.PlaneGeometry(5000, 5000),
-      new T.MeshStandardMaterial({ color: 0x05060f, roughness: 0.82, metalness: 0.3 }))
-    ground.rotation.x = -Math.PI / 2; scene.add(ground)
-
     this.renderer = renderer; this.scene = scene; this.camera = camera
 
+    // Wet, rain-slick street: a real planar reflection, darkly tinted so it
+    // reads as glossy asphalt rather than a mirror.
+    const reflector = new Reflector(new T.PlaneGeometry(6000, 6000), {
+      clipBias: 0.003,
+      textureWidth: Math.max(2, Math.floor(w * 0.5)),
+      textureHeight: Math.max(2, Math.floor(h * 0.5)),
+      color: 0x0a0e1c,
+    })
+    reflector.rotation.x = -Math.PI / 2
+    scene.add(reflector); this.reflector = reflector
+
+    // Post: scene → depth-of-field → bloom → gamma → screen.
     const composer = new EffectComposer(renderer)
     composer.addPass(new RenderPass(scene, camera))
+    const bokeh = new BokehPass(scene, camera, { focus: 320, aperture: 0.00035, maxblur: 0.008, width: w, height: h })
+    composer.addPass(bokeh); this.bokeh = bokeh
     const bloom = new UnrealBloomPass(new T.Vector2(w, h), 0.26, 0.5, 0.9)
     composer.addPass(bloom)
     composer.addPass(new ShaderPass(GammaCorrectionShader))
@@ -180,6 +192,7 @@ export default class StoryEngine {
     this.buildPlanes()
     this.buildHolos()
     this.buildMotes()
+    this.buildMist()
     this.buildStars()
     this.buildKeyframes()
     this.applyTheme()
@@ -749,6 +762,21 @@ export default class StoryEngine {
     this.scene.add(this.motes)
   }
 
+  /** Soft drifting haze pools low among the buildings for atmospheric depth. */
+  buildMist() {
+    const T = this.T
+    this.mist = []
+    for (let i = 0; i < 10; i++) {
+      const mat = new T.SpriteMaterial({ map: this.softTex(), color: 0x2a3270, transparent: true, opacity: 0.05 + Math.random() * 0.05, blending: T.AdditiveBlending, depthWrite: false, fog: false })
+      const s = new T.Sprite(mat)
+      const x = (Math.random() - 0.5) * 900, z = (Math.random() - 0.5) * 900, y = 18 + Math.random() * 60
+      const size = 180 + Math.random() * 180
+      s.position.set(x, y, z); s.scale.set(size, size * 0.55, 1)
+      this.scene.add(s)
+      this.mist.push({ s, x, z, phase: Math.random() * 6.28 })
+    }
+  }
+
   buildStars() {
     const T = this.T
     const N = 700, arr = new Float32Array(N * 3)
@@ -794,6 +822,8 @@ export default class StoryEngine {
     this.renderer.setSize(w, h)
     if (this.composer) this.composer.setSize(w, h)
     if (this.bloom) this.bloom.setSize(w, h)
+    if (this.bokeh) this.bokeh.setSize(w, h)
+    if (this.reflector?.getRenderTarget) this.reflector.getRenderTarget().setSize(Math.max(2, Math.floor(w * 0.5)), Math.max(2, Math.floor(h * 0.5)))
   }
 
   readScroll() {
@@ -826,6 +856,7 @@ export default class StoryEngine {
       this.updateCamera(this.p)
       this.updateOverlays(this.p)
       this.updateScene(this.p, now, dt)
+      if (this.bokeh && this._lastLook) this.bokeh.uniforms.focus.value = this.camera.position.distanceTo(this._lastLook)
     }
     this.composer.render()
   }
@@ -971,6 +1002,11 @@ export default class StoryEngine {
     }
     if (this.stars) this.stars.rotation.y += 0.0002
     if (this.motes) this.motes.rotation.y += 0.00012
+    if (this.mist) for (let i = 0; i < this.mist.length; i++) {
+      const mi = this.mist[i]
+      mi.s.position.x = mi.x + Math.sin(now * 0.00006 + mi.phase) * 50
+      mi.s.position.z = mi.z + Math.cos(now * 0.00005 + mi.phase) * 40
+    }
   }
 
   onOpen() {
