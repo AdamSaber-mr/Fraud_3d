@@ -346,13 +346,13 @@ export default class StoryEngine {
   buildHeroTower(x, z, height, baseHex, tintHex) {
     const T = this.T
     const profile = [[0.46, 1.0], [0.26, 0.78], [0.16, 0.58], [0.12, 0.4]]
-    const W = 20, D = 20
+    const W = 20, D = 20, OV = 2.5
     let baseY = 0
     profile.forEach(([hf, wf]) => {
-      const hh = height * hf, w = W * wf, d = D * wf
-      const mat = this.makeWindowMat(baseHex, w, hh, d, tintHex)
-      const m = new T.Mesh(new T.BoxGeometry(w, hh, d), mat)
-      m.position.set(x, baseY + hh / 2, z); this.scene.add(m)
+      const hh = height * hf, w = W * wf, d = D * wf, boxH = hh + OV
+      const mat = this.makeWindowMat(baseHex, w, boxH, d, tintHex)
+      const m = new T.Mesh(new T.BoxGeometry(w, boxH, d), mat)
+      m.position.set(x, baseY + (hh - OV) / 2, z); this.scene.add(m)
       const cap = new T.Mesh(new T.BoxGeometry(w + 1.6, 1.6, d + 1.6), this.capMat())
       cap.position.set(x, baseY + hh, z); this.scene.add(cap)
       baseY += hh
@@ -396,9 +396,12 @@ export default class StoryEngine {
       const nT = totalH > 95 ? 4 : totalH > 62 ? 3 : totalH > 34 ? 2 : 1
       const fr = nT === 1 ? [1] : nT === 2 ? [0.7, 0.3] : nT === 3 ? [0.58, 0.27, 0.15] : [0.5, 0.24, 0.16, 0.1]
       let w = W, d = D, baseY = 0, lastW = W, lastD = D
+      // Embed each tier OV units into the one below (and the ground) so the
+      // setback boundaries never share a plane → no z-fighting / screen flicker.
+      const OV = 2.5
       for (let k = 0; k < nT; k++) {
         const hh = totalH * fr[k]
-        tiers.push({ x, y: baseY + hh / 2, z, w, h: hh, d, seed, hex })
+        tiers.push({ x, y: baseY + (hh - OV) / 2, z, w, h: hh + OV, d, seed, hex })
         lastW = w; lastD = d
         baseY += hh
         w *= 0.74; d *= 0.74
