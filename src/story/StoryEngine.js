@@ -173,7 +173,7 @@ export default class StoryEngine {
     // Post: scene → depth-of-field → bloom → gamma → screen.
     const composer = new EffectComposer(renderer)
     composer.addPass(new RenderPass(scene, camera))
-    const bokeh = new BokehPass(scene, camera, { focus: 320, aperture: 0.00035, maxblur: 0.008, width: w, height: h })
+    const bokeh = new BokehPass(scene, camera, { focus: 320, aperture: 0.0003, maxblur: 0.0045, width: w, height: h })
     composer.addPass(bokeh); this.bokeh = bokeh
     const bloom = new UnrealBloomPass(new T.Vector2(w, h), 0.26, 0.5, 0.9)
     composer.addPass(bloom)
@@ -335,10 +335,10 @@ export default class StoryEngine {
       const g = c.getContext('2d')
       for (let i = 0; i < count; i++) {
         const x = Math.random() * W
-        const y = H * (0.28 + Math.random() * 0.22)           // open sky just above the skyline
-        const rx = 130 + Math.random() * 360
-        const flat = 0.24 + Math.random() * 0.3               // flattened → horizontal wisps
-        const a = alpha * (0.4 + Math.random() * 0.6)
+        const y = H * (0.16 + Math.random() * 0.36)           // spread across the visible sky
+        const rx = 140 + Math.random() * 380
+        const flat = 0.26 + Math.random() * 0.3               // flattened → horizontal wisps
+        const a = alpha * (0.5 + Math.random() * 0.5)
         g.save(); g.translate(x, y); g.scale(1, flat)
         const rg = g.createRadialGradient(0, 0, 0, 0, 0, rx)
         rg.addColorStop(0, 'rgba(' + rgb + ',' + a.toFixed(3) + ')')
@@ -355,8 +355,8 @@ export default class StoryEngine {
       m.renderOrder = 0
       this.scene.add(m); this.clouds.push({ m, spd })
     }
-    dome(2330, makeTex(120, 0.26, '182,194,226'), 0.00038)
-    dome(2290, makeTex(85, 0.19, '150,134,192'), -0.00024)
+    dome(2330, makeTex(150, 0.42, '198,210,236'), 0.0007)
+    dome(2290, makeTex(105, 0.3, '170,150,205'), -0.00045)
 
     // Shooting star: a short bright streak that crosses the upper sky now and then.
     const g2 = new T.BufferGeometry()
