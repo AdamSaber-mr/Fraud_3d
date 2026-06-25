@@ -118,22 +118,22 @@ export default class StoryEngine {
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
     renderer.setSize(w, h)
     renderer.toneMapping = T.ACESFilmicToneMapping
-    renderer.toneMappingExposure = 1.0
+    renderer.toneMappingExposure = 0.82
     renderer.domElement.style.display = 'block'
     this.host.appendChild(renderer.domElement)
 
     const scene = new T.Scene()
-    scene.background = new T.Color(0x05080f)
-    scene.fog = new T.Fog(0x0a1322, 280, 1600)
+    scene.background = new T.Color(0x06081a)
+    scene.fog = new T.Fog(0x080a1e, 300, 1700)
 
     const camera = new T.PerspectiveCamera(52, w / h, 0.1, 5000)
 
-    scene.add(new T.AmbientLight(0x1a2740, 0.45))
-    const key = new T.DirectionalLight(0xcfe0ff, 0.5); key.position.set(180, 340, 140); scene.add(key)
-    const fill = new T.DirectionalLight(0x35507e, 0.28); fill.position.set(-220, 110, -180); scene.add(fill)
+    scene.add(new T.AmbientLight(0x141a38, 0.32))
+    const key = new T.DirectionalLight(0xbcc6ff, 0.4); key.position.set(180, 340, 140); scene.add(key)
+    const fill = new T.DirectionalLight(0x2a3a6e, 0.2); fill.position.set(-220, 110, -180); scene.add(fill)
 
     const ground = new T.Mesh(new T.PlaneGeometry(5000, 5000),
-      new T.MeshStandardMaterial({ color: 0x05080f, roughness: 0.85, metalness: 0.3 }))
+      new T.MeshStandardMaterial({ color: 0x05060f, roughness: 0.82, metalness: 0.3 }))
     ground.rotation.x = -Math.PI / 2; scene.add(ground)
 
     this.renderer = renderer; this.scene = scene; this.camera = camera
@@ -141,7 +141,7 @@ export default class StoryEngine {
     // Post-processing: scene → bloom → gamma correction → screen.
     const composer = new EffectComposer(renderer)
     composer.addPass(new RenderPass(scene, camera))
-    const bloom = new UnrealBloomPass(new T.Vector2(w, h), 0.62, 0.45, 0.84)
+    const bloom = new UnrealBloomPass(new T.Vector2(w, h), 0.26, 0.5, 0.9)
     composer.addPass(bloom)
     composer.addPass(new ShaderPass(GammaCorrectionShader))
     this.composer = composer; this.bloom = bloom
@@ -175,12 +175,12 @@ export default class StoryEngine {
     const c = document.createElement('canvas'); c.width = 512; c.height = 256
     const g = c.getContext('2d')
     const grd = g.createLinearGradient(0, 0, 0, 256)
-    grd.addColorStop(0.00, '#0a1730')
-    grd.addColorStop(0.50, '#15294a')
-    grd.addColorStop(0.66, '#244a72')
-    grd.addColorStop(0.74, '#315c84')
-    grd.addColorStop(0.80, '#1d3a59')
-    grd.addColorStop(1.00, '#070d18')
+    grd.addColorStop(0.00, '#080a22')
+    grd.addColorStop(0.50, '#141a44')
+    grd.addColorStop(0.66, '#2a2f6e')
+    grd.addColorStop(0.74, '#3a3f86')
+    grd.addColorStop(0.80, '#1e2456')
+    grd.addColorStop(1.00, '#06081a')
     g.fillStyle = grd; g.fillRect(0, 0, 512, 256)
     // a couple of soft horizon glows for nicer reflections
     const glow = (x, col) => {
@@ -188,8 +188,8 @@ export default class StoryEngine {
       rg.addColorStop(0, col); rg.addColorStop(1, 'rgba(0,0,0,0)')
       g.fillStyle = rg; g.fillRect(x - 90, 110, 180, 120)
     }
-    glow(120, 'rgba(255,150,80,0.35)')
-    glow(360, 'rgba(70,190,230,0.35)')
+    glow(120, 'rgba(124,108,255,0.32)')
+    glow(360, 'rgba(63,123,255,0.32)')
     const tex = new T.CanvasTexture(c); tex.mapping = T.EquirectangularReflectionMapping
     const pmrem = new T.PMREMGenerator(this.renderer)
     pmrem.compileEquirectangularShader()
@@ -204,12 +204,12 @@ export default class StoryEngine {
     const c = document.createElement('canvas'); c.width = 4; c.height = 256
     const g = c.getContext('2d')
     const grd = g.createLinearGradient(0, 0, 0, 256)
-    grd.addColorStop(0.00, '#03050b')
-    grd.addColorStop(0.36, '#070d18')
-    grd.addColorStop(0.47, '#102038')
-    grd.addColorStop(0.52, '#1a3155')
-    grd.addColorStop(0.72, '#142c49')
-    grd.addColorStop(1.00, '#080f1d')
+    grd.addColorStop(0.00, '#03040c')
+    grd.addColorStop(0.40, '#06081a')
+    grd.addColorStop(0.50, '#0d1230')
+    grd.addColorStop(0.54, '#141a40')
+    grd.addColorStop(0.72, '#0e1230')
+    grd.addColorStop(1.00, '#06081a')
     g.fillStyle = grd; g.fillRect(0, 0, 4, 256)
     const tex = new T.CanvasTexture(c)
     const dome = new T.Mesh(
@@ -223,12 +223,12 @@ export default class StoryEngine {
   buildLights() {
     const T = this.T, scene = this.scene
     const defs = [
-      [-240, 44, 120, 0xff9a4d, 460, 1.4],
-      [210, 40, -60, 0x3fd0e6, 460, 1.3],
-      [70, 38, 260, 0xff6f73, 420, 1.1],
-      [320, 50, -280, 0x9a7bff, 460, 1.2],
-      [-140, 38, -220, 0x57a6ff, 440, 1.3],
-      [140, 44, 140, 0x4af0d0, 420, 1.1],
+      [-240, 44, 120, 0x6c5cff, 460, 0.85],
+      [210, 40, -60, 0x3f7bff, 460, 0.85],
+      [70, 38, 260, 0x8b7dff, 420, 0.6],
+      [320, 50, -280, 0x5b6cff, 460, 0.7],
+      [-140, 38, -220, 0x4f7bff, 440, 0.7],
+      [140, 44, 140, 0x7a6cff, 420, 0.6],
     ]
     this.cityLights = []
     defs.forEach((d) => {
@@ -243,19 +243,19 @@ export default class StoryEngine {
     const c = document.createElement('canvas'); c.width = c.height = 512
     const g = c.getContext('2d')
     const grd = g.createRadialGradient(256, 256, 0, 256, 256, 256)
-    grd.addColorStop(0, 'rgba(48,120,185,0.20)')
-    grd.addColorStop(0.45, 'rgba(34,92,150,0.08)')
-    grd.addColorStop(1, 'rgba(8,16,30,0)')
+    grd.addColorStop(0, 'rgba(78,80,200,0.16)')
+    grd.addColorStop(0.45, 'rgba(50,56,140,0.07)')
+    grd.addColorStop(1, 'rgba(8,10,28,0)')
     g.fillStyle = grd; g.fillRect(0, 0, 512, 512)
     const tex = new T.CanvasTexture(c)
     const glow = new T.Mesh(
       new T.PlaneGeometry(2100, 2100),
-      new T.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0.6, depthWrite: false, fog: false })
+      new T.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0.45, depthWrite: false, fog: false })
     )
     glow.rotation.x = -Math.PI / 2; glow.position.y = 0.08; scene.add(glow); this.floorGlow = glow
 
-    const grid = new T.GridHelper(3200, 200, 0x1d3654, 0x0e1a2e)
-    grid.material.transparent = true; grid.material.opacity = 0.3; grid.position.y = 0.05; scene.add(grid)
+    const grid = new T.GridHelper(3200, 200, 0x222a55, 0x0e1230)
+    grid.material.transparent = true; grid.material.opacity = 0.22; grid.position.y = 0.05; scene.add(grid)
   }
 
   buildCity() {
@@ -276,7 +276,7 @@ export default class StoryEngine {
     // volumes of decreasing width, so the skyline has real silhouette.
     const tiers = []      // { x, y, z, w, h, d, seed, hex }
     const antennas = []   // { x, z, baseY, height }
-    const base = [0x33465f, 0x2c3e57, 0x3a4f6e, 0x28384f, 0x3e5575, 0x2f4361]
+    const base = [0x1b2350, 0x232a5e, 0x1a2148, 0x2a2f66, 0x161d44, 0x202866]
     foot.forEach(([x, z]) => {
       const r = Math.random()
       const totalH = 16 + Math.pow(r, 2.4) * 128
@@ -304,7 +304,7 @@ export default class StoryEngine {
     const aSeed = new Float32Array(count)
     geo.setAttribute('aDims', new T.InstancedBufferAttribute(aDims, 3))
     geo.setAttribute('aSeed', new T.InstancedBufferAttribute(aSeed, 1))
-    const mat = new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.22, metalness: 0.6, emissive: 0x0a1426, emissiveIntensity: 0.22, envMapIntensity: 1.1 })
+    const mat = new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.2, metalness: 0.66, emissive: 0x080a22, emissiveIntensity: 0.16, envMapIntensity: 0.8 })
     mat.onBeforeCompile = (shader) => {
       shader.uniforms.uTime = { value: 0 }
       shader.vertexShader = 'attribute vec3 aDims;\nattribute float aSeed;\nvarying vec3 vDims;\nvarying float vSeed;\nvarying vec2 vFUv;\nvarying vec3 vLN;\n' +
@@ -320,17 +320,20 @@ export default class StoryEngine {
           '    vec2 gg = vec2(vFUv.x * cols, vFUv.y * rows);\n' +
           '    vec2 cell = floor(gg); vec2 ff = fract(gg);\n' +
           // crisp window panes with thin mullion frames
-          '    float winM = step(0.16, ff.x) * step(ff.x, 0.84) * step(0.14, ff.y) * step(ff.y, 0.9) * sideF;\n' +
-          '    float lit = step(0.55, wh(cell + vSeed * 11.0));\n' +
+          '    float pane = step(0.16, ff.x) * step(ff.x, 0.84) * step(0.16, ff.y) * step(ff.y, 0.86) * sideF;\n' +
+          // clustered lighting: a few whole floors glow, plus sparse single windows
+          '    float floorLit = step(0.80, wh(vec2(cell.y, vSeed * 3.0)));\n' +
+          '    float spotLit = step(0.93, wh(cell + vSeed * 11.0));\n' +
+          '    float lit = max(floorLit * step(0.45, wh(cell + vSeed * 4.0)), spotLit);\n' +
           '    float flick = 0.95 + 0.05 * sin(uTime * 0.5 + wh(cell + vSeed * 7.0) * 26.0);\n' +
           '    float wc = wh(cell.yx + vSeed * 5.0);\n' +
-          '    vec3 cool = mix(vec3(0.45, 0.78, 1.0), vec3(0.72, 0.86, 1.0), wc);\n' +
-          '    vec3 warm = vec3(1.0, 0.78, 0.48);\n' +
-          '    vec3 wcol = mix(cool, warm, step(0.82, wc));\n' +
-          '    totalEmissiveRadiance += wcol * winM * lit * flick * 1.15;\n' +   // >1 so lit windows bloom
-          '    totalEmissiveRadiance += cool * winM * (1.0 - lit) * 0.03;\n' +   // faint glass tint on dark panes
+          '    vec3 ice = mix(vec3(0.55, 0.64, 1.0), vec3(0.74, 0.80, 1.0), wc);\n' +
+          '    vec3 viol = vec3(0.60, 0.48, 1.0);\n' +
+          '    vec3 wcol = mix(ice, viol, step(0.86, wc));\n' +
+          '    totalEmissiveRadiance += wcol * pane * lit * flick * 1.0;\n' +
+          '    totalEmissiveRadiance += ice * pane * (1.0 - lit) * 0.02;\n' +     // faint glass tint on dark panes
           '    float fres = pow(1.0 - abs(dot(normalize(vViewPosition), normal)), 2.6);\n' +
-          '    totalEmissiveRadiance += vec3(0.10, 0.30, 0.58) * fres * 0.35;\n' +
+          '    totalEmissiveRadiance += vec3(0.16, 0.18, 0.46) * fres * 0.28;\n' +
           '  }\n')
       this.cityShader = shader
     }
@@ -368,19 +371,19 @@ export default class StoryEngine {
     }
 
     // --- Landmark: the lone anomaly tower at the edge of the city ---
-    const aMat = new T.MeshStandardMaterial({ color: 0xef4444, roughness: 0.3, metalness: 0.5, emissive: 0xff2a2a, emissiveIntensity: 0.45, envMapIntensity: 1.2 })
+    const aMat = new T.MeshStandardMaterial({ color: 0xff4d5e, roughness: 0.28, metalness: 0.55, emissive: 0xff3344, emissiveIntensity: 0.4, envMapIntensity: 0.9 })
     const aMesh = new T.Mesh(new T.BoxGeometry(11, this.ANOM_H, 11), aMat)
     aMesh.position.set(ANOM.x, this.ANOM_H / 2, ANOM.z); scene.add(aMesh); this.anomMesh = aMesh
-    this.anomGlow = this.addGlowSprite(ANOM.x, this.ANOM_H * 0.62, ANOM.z, 0xef4444, 120)
+    this.anomGlow = this.addGlowSprite(ANOM.x, this.ANOM_H * 0.62, ANOM.z, 0xff4d5e, 120)
 
     const ring = new T.Mesh(new T.RingGeometry(18, 21, 80),
-      new T.MeshBasicMaterial({ color: 0xef4444, transparent: true, opacity: 0.26, side: T.DoubleSide, blending: T.AdditiveBlending, depthWrite: false }))
+      new T.MeshBasicMaterial({ color: 0xff4d5e, transparent: true, opacity: 0.26, side: T.DoubleSide, blending: T.AdditiveBlending, depthWrite: false }))
     ring.rotation.x = -Math.PI / 2; ring.position.set(ANOM.x, 0.14, ANOM.z); scene.add(ring); this.anomRing = ring
 
     this.sonar = []
     for (let si = 0; si < 3; si++) {
       const sr = new T.Mesh(new T.RingGeometry(1, 1.8, 96),
-        new T.MeshBasicMaterial({ color: 0xef4444, transparent: true, opacity: 0, side: T.DoubleSide, depthWrite: false, blending: T.AdditiveBlending }))
+        new T.MeshBasicMaterial({ color: 0xff4d5e, transparent: true, opacity: 0, side: T.DoubleSide, depthWrite: false, blending: T.AdditiveBlending }))
       sr.rotation.x = -Math.PI / 2; sr.position.set(ANOM.x, 0.18, ANOM.z); scene.add(sr); this.sonar.push(sr)
     }
 
@@ -388,11 +391,11 @@ export default class StoryEngine {
     const eMesh = new T.Mesh(new T.BoxGeometry(12, this.EXAM_H, 12),
       new T.MeshStandardMaterial({ color: 0xdfe8f6, roughness: 0.18, metalness: 0.55, emissive: 0x14233f, emissiveIntensity: 0.4, envMapIntensity: 1.2 }))
     eMesh.position.set(EXAM.x, this.EXAM_H / 2, EXAM.z); scene.add(eMesh); this.examMesh = eMesh
-    this.examGlow = this.addGlowSprite(EXAM.x, this.EXAM_H * 0.62, EXAM.z, 0x38bdf8, 90)
+    this.examGlow = this.addGlowSprite(EXAM.x, this.EXAM_H * 0.62, EXAM.z, 0x3f7bff, 90)
 
     const mk = (dx, dz, hy) => {
       const m = new T.Mesh(new T.OctahedronGeometry(3),
-        new T.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.3, metalness: 0.4, emissive: 0x38bdf8, emissiveIntensity: 0.6, transparent: true, opacity: 0 }))
+        new T.MeshStandardMaterial({ color: 0x3f7bff, roughness: 0.3, metalness: 0.4, emissive: 0x3f7bff, emissiveIntensity: 0.5, transparent: true, opacity: 0 }))
       m.position.set(EXAM.x + dx, hy, EXAM.z + dz); m.userData.h = hy; scene.add(m); this.markers.push(m)
       const g = new T.BufferGeometry().setFromPoints([new T.Vector3(EXAM.x, hy, EXAM.z), m.position.clone()])
       const l = new T.Line(g, new T.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0 }))
@@ -489,42 +492,69 @@ export default class StoryEngine {
     s.userData.tex.needsUpdate = true
   }
 
+  /**
+   * A premium light column: a bright thin core + a soft wide halo + a ground
+   * ring, with a flowing-energy gradient that scrolls upward. Returned as an
+   * object whose opacities are driven together via setBeam().
+   */
   makeBeam(x, z, color, height, radius) {
     const T = this.T
-    const c = document.createElement('canvas'); c.width = 4; c.height = 128
+    const c = document.createElement('canvas'); c.width = 8; c.height = 256
     const g = c.getContext('2d')
-    const grd = g.createLinearGradient(0, 128, 0, 0)
-    grd.addColorStop(0, 'rgba(255,255,255,0.5)')
-    grd.addColorStop(0.5, 'rgba(255,255,255,0.16)')
+    const grd = g.createLinearGradient(0, 256, 0, 0)
+    grd.addColorStop(0, 'rgba(255,255,255,0.9)')
+    grd.addColorStop(0.4, 'rgba(255,255,255,0.32)')
+    grd.addColorStop(0.78, 'rgba(255,255,255,0.08)')
     grd.addColorStop(1, 'rgba(255,255,255,0)')
-    g.fillStyle = grd; g.fillRect(0, 0, 4, 128)
-    const tex = new T.CanvasTexture(c)
-    const geo = new T.CylinderGeometry(radius * 0.5, radius, height, 24, 1, true)
-    const mat = new T.MeshBasicMaterial({ map: tex, color, transparent: true, opacity: 0, side: T.DoubleSide, blending: T.AdditiveBlending, depthWrite: false, fog: false })
-    const m = new T.Mesh(geo, mat); m.position.set(x, height / 2, z)
-    this.scene.add(m); return m
+    g.fillStyle = grd; g.fillRect(0, 0, 8, 256)
+    // bright energy dashes that travel up the column
+    g.fillStyle = 'rgba(255,255,255,0.95)'
+    for (let i = 0; i < 7; i++) { const yy = (i / 7) * 256 + 6; g.fillRect(0, yy, 8, 2) }
+    const tex = new T.CanvasTexture(c); tex.wrapT = T.RepeatWrapping; tex.repeat.y = 3
+    this._disposables.push(tex)
+
+    const innerMat = new T.MeshBasicMaterial({ map: tex, color, transparent: true, opacity: 0, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide, fog: false })
+    const inner = new T.Mesh(new T.CylinderGeometry(radius * 0.32, radius * 0.42, height, 20, 1, true), innerMat)
+    inner.position.set(x, height / 2, z); this.scene.add(inner)
+
+    const outerMat = new T.MeshBasicMaterial({ map: tex, color, transparent: true, opacity: 0, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide, fog: false })
+    const outer = new T.Mesh(new T.CylinderGeometry(radius * 0.75, radius * 1.15, height, 24, 1, true), outerMat)
+    outer.position.set(x, height / 2, z); this.scene.add(outer)
+
+    const ringMat = new T.MeshBasicMaterial({ color, transparent: true, opacity: 0, side: T.DoubleSide, blending: T.AdditiveBlending, depthWrite: false })
+    const ring = new T.Mesh(new T.RingGeometry(radius * 1.1, radius * 1.6, 56), ringMat)
+    ring.rotation.x = -Math.PI / 2; ring.position.set(x, 0.22, z); this.scene.add(ring)
+
+    return { inner, outer, ring, tex, innerMat, outerMat, ringMat }
+  }
+
+  setBeam(b, op) {
+    b.innerMat.opacity = Math.min(1, op)
+    b.outerMat.opacity = op * 0.5
+    b.ringMat.opacity = op * 0.7
+    b.tex.offset.y -= 0.006
   }
 
   buildLandmarkDetails() {
     const T = this.T, A = this.ANOM, E = this.EXAM
 
-    this.anomBeam = this.makeBeam(A.x, A.z, 0xff4d4d, 360, 14)
+    this.anomBeam = this.makeBeam(A.x, A.z, 0xff4d5e, 380, 16)
     this.anomGem = new T.Mesh(new T.OctahedronGeometry(8),
-      new T.MeshStandardMaterial({ color: 0xef4444, emissive: 0xff3030, emissiveIntensity: 1.1, roughness: 0.25, metalness: 0.5, transparent: true, opacity: 0 }))
+      new T.MeshStandardMaterial({ color: 0xff4d5e, emissive: 0xff3344, emissiveIntensity: 1.1, roughness: 0.22, metalness: 0.5, transparent: true, opacity: 0 }))
     this.anomGem.position.set(A.x, this.ANOM_H + 30, A.z); this.scene.add(this.anomGem)
     this.anomGemRing = new T.Mesh(new T.TorusGeometry(13, 0.6, 8, 56),
-      new T.MeshBasicMaterial({ color: 0xff5a5a, transparent: true, opacity: 0, blending: T.AdditiveBlending, depthWrite: false }))
+      new T.MeshBasicMaterial({ color: 0xff6b78, transparent: true, opacity: 0, blending: T.AdditiveBlending, depthWrite: false }))
     this.anomGemRing.position.copy(this.anomGem.position); this.scene.add(this.anomGemRing)
     this.anomAlert = this.makeHoloSprite(A.x - 54, this.ANOM_H + 14, A.z + 40, 64, 30)
     this.drawHolo(this.anomAlert, this.fraudTx())
 
-    this.examBeam = this.makeBeam(E.x, E.z, 0x46c8ff, 280, 11)
+    this.examBeam = this.makeBeam(E.x, E.z, 0x3f7bff, 300, 13)
     this.examScan = new T.Mesh(new T.RingGeometry(1, 1.6, 96),
       new T.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0, side: T.DoubleSide, depthWrite: false, blending: T.AdditiveBlending }))
     this.examScan.rotation.x = -Math.PI / 2; this.examScan.position.set(E.x, 0.2, E.z); this.scene.add(this.examScan)
     const feats = ['BEDRAG', 'TIJDSTIP', 'LOCATIE', 'FREQUENTIE']
     this.markerLabels = this.markers.map((_, i) => {
-      const s = this.makeLabel(feats[i], '#7fd6ff', 220, 64)
+      const s = this.makeLabel(feats[i], '#9fb4ff', 220, 64)
       s.scale.set(32, 9.3, 1); this.scene.add(s); return s
     })
   }
@@ -532,7 +562,7 @@ export default class StoryEngine {
   /** Transaction packets that lift off the rooftops and fade into the sky. */
   buildRising() {
     const T = this.T
-    this.riserPalette = [new T.Color(0x5fd2f0), new T.Color(0x9fe8ff), new T.Color(0xffc169)]
+    this.riserPalette = [new T.Color(0x7c8cff), new T.Color(0x9fb4ff), new T.Color(0x6c5cff)]
     const N = 260
     const pos = new Float32Array(N * 3)
     const colArr = new Float32Array(N * 3)
@@ -560,7 +590,7 @@ export default class StoryEngine {
     const fraud = Math.random() < 0.05
     return {
       x, z, baseY, vy: 16 + Math.random() * 26, life: 0, ttl: 2.4 + Math.random() * 2.4, fraud,
-      baseCol: fraud ? new this.T.Color(0xff5a5a) : this.riserPalette[(Math.random() * this.riserPalette.length) | 0],
+      baseCol: fraud ? new this.T.Color(0xff4d5e) : this.riserPalette[(Math.random() * this.riserPalette.length) | 0],
     }
   }
 
@@ -570,7 +600,7 @@ export default class StoryEngine {
     const arr = new Float32Array(this.beaconPts)
     const g = new T.BufferGeometry()
     g.setAttribute('position', new T.BufferAttribute(arr, 3))
-    const m = new T.PointsMaterial({ color: 0x9fe8ff, size: 4.5, map: this.softTex(), transparent: true, opacity: 0.55, sizeAttenuation: true, blending: T.AdditiveBlending, depthWrite: false, fog: false })
+    const m = new T.PointsMaterial({ color: 0x9fb4ff, size: 4, map: this.softTex(), transparent: true, opacity: 0.45, sizeAttenuation: true, blending: T.AdditiveBlending, depthWrite: false, fog: false })
     this.beacons = new T.Points(g, m); this.beacons.frustumCulled = false; this.scene.add(this.beacons)
   }
 
@@ -586,7 +616,7 @@ export default class StoryEngine {
     const N = lanes.length * per
     const arr = new Float32Array(N * 3)
     const colArr = new Float32Array(N * 3)
-    const cA = new T.Color(0x4fd4ff), cB = new T.Color(0x6fb0ff), cF = new T.Color(0xff5a5a)
+    const cA = new T.Color(0x5b8cff), cB = new T.Color(0x6c5cff), cF = new T.Color(0xff4d5e)
     let idx = 0
     lanes.forEach((lane) => {
       for (let j = 0; j < per; j++) {
@@ -636,7 +666,7 @@ export default class StoryEngine {
     this.pulses._arr = parr
     this.pulseGeo = new T.BufferGeometry()
     this.pulseGeo.setAttribute('position', new T.BufferAttribute(parr, 3))
-    this.netPulses = new T.Points(this.pulseGeo, new T.PointsMaterial({ color: 0x9fe8ff, size: 3.2, map: this.softTex(), transparent: true, opacity: 0.85, sizeAttenuation: true, blending: T.AdditiveBlending, depthWrite: false }))
+    this.netPulses = new T.Points(this.pulseGeo, new T.PointsMaterial({ color: 0x9fb4ff, size: 3, map: this.softTex(), transparent: true, opacity: 0.8, sizeAttenuation: true, blending: T.AdditiveBlending, depthWrite: false }))
     this.netPulses.frustumCulled = false; scene.add(this.netPulses)
     this.scan = new T.Mesh(new T.RingGeometry(1, 1.5, 120),
       new T.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0, side: T.DoubleSide, depthWrite: false, blending: T.AdditiveBlending }))
@@ -669,7 +699,7 @@ export default class StoryEngine {
       arr[i * 3 + 2] = (Math.random() - 0.5) * 1100
     }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(arr, 3))
-    this.motes = new T.Points(g, new T.PointsMaterial({ color: 0x6fb6e6, size: 1.8, map: this.softTex(), transparent: true, opacity: 0.45, sizeAttenuation: true, blending: T.AdditiveBlending, depthWrite: false }))
+    this.motes = new T.Points(g, new T.PointsMaterial({ color: 0x6c7cff, size: 1.8, map: this.softTex(), transparent: true, opacity: 0.4, sizeAttenuation: true, blending: T.AdditiveBlending, depthWrite: false }))
     this.scene.add(this.motes)
   }
 
@@ -882,7 +912,7 @@ export default class StoryEngine {
       sr.material.opacity = env4 * (1 - ph) * 0.5
       sr.visible = env4 > 0.01
     })
-    if (this.anomBeam) this.anomBeam.material.opacity = 0.05 + env4 * 0.4
+    if (this.anomBeam) this.setBeam(this.anomBeam, 0.12 + env4 * 0.7)
     if (this.anomGem) {
       const fade = 0.18 + env4 * 0.82
       this.anomGem.rotation.y += 0.012; this.anomGem.rotation.x += 0.006
@@ -918,7 +948,7 @@ export default class StoryEngine {
         lab.material.opacity = eE
       }
     })
-    if (this.examBeam) this.examBeam.material.opacity = 0.04 + eE * 0.3
+    if (this.examBeam) this.setBeam(this.examBeam, 0.08 + eE * 0.6)
     if (this.examScan) {
       const sp = (now * 0.0002) % 1
       const rad = 14 + sp * 80
