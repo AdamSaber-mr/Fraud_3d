@@ -185,6 +185,7 @@ export default class StoryEngine {
     this.buildLights()
     this.buildDataFloor()
     this.buildCity()
+    this.buildIsolation()
     this.buildRising()
     this.buildFlows()
     this.buildBeacons()
@@ -720,36 +721,64 @@ export default class StoryEngine {
 
   buildNetwork() {
     const T = this.T, scene = this.scene
+    // The analysis network floats above the city.
     const nodes = []
     for (let i = 0; i < 150; i++) {
-      nodes.push(new T.Vector3((Math.random() - 0.5) * 820, 18 + Math.random() * 90, (Math.random() - 0.5) * 820))
+      nodes.push(new T.Vector3((Math.random() - 0.5) * 820, 64 + Math.random() * 90, (Math.random() - 0.5) * 820))
     }
     const seg = []
     this.links = []
-    for (let i = 0; i < nodes.length && this.links.length < 110; i++) {
+    for (let i = 0; i < nodes.length && this.links.length < 100; i++) {
       for (let j = i + 1; j < nodes.length; j++) {
-        if (nodes[i].distanceTo(nodes[j]) < 120 && Math.random() < 0.36) {
+        if (nodes[i].distanceTo(nodes[j]) < 120 && Math.random() < 0.34) {
           seg.push(nodes[i].x, nodes[i].y, nodes[i].z, nodes[j].x, nodes[j].y, nodes[j].z)
           this.links.push([nodes[i], nodes[j]])
-          if (this.links.length >= 110) break
+          if (this.links.length >= 100) break
         }
       }
     }
+    // Uplinks: each transaction rises from a rooftop into the nearest node, so
+    // the data visibly flows from the buildings up into the network.
+    this.uplinkStart = this.links.length
+    const rt = this.roofTops
+    for (let i = 0; i < 60 && rt.length; i++) {
+      const k = ((Math.random() * (rt.length / 3)) | 0) * 3
+      const baseV = new T.Vector3(rt[k], rt[k + 1] + 2, rt[k + 2])
+      let nn = nodes[0], best = Infinity
+      for (let n = 0; n < nodes.length; n++) { const dd = nodes[n].distanceToSquared(baseV); if (dd < best) { best = dd; nn = nodes[n] } }
+      seg.push(baseV.x, baseV.y, baseV.z, nn.x, nn.y, nn.z)
+      this.links.push([baseV, nn])
+    }
     const lg = new T.BufferGeometry()
     lg.setAttribute('position', new T.Float32BufferAttribute(seg, 3))
-    this.netLines = new T.LineSegments(lg, new T.LineBasicMaterial({ color: 0x3f7bff, transparent: true, opacity: 0.08 }))
+    this.netLines = new T.LineSegments(lg, new T.LineBasicMaterial({ color: 0x3f7bff, transparent: true, opacity: 0.07 }))
     this.netLines.frustumCulled = false; scene.add(this.netLines)
-    const PN = Math.min(70, this.links.length)
+    const PN = Math.min(96, this.links.length)
     const parr = new Float32Array(PN * 3)
     this.pulses = []
     for (let i = 0; i < PN; i++) {
-      this.pulses.push({ link: this.links[(Math.random() * this.links.length) | 0], t: Math.random(), spd: 0.12 + Math.random() * 0.5 })
+      const up = (i % 2 === 0) && this.links.length > this.uplinkStart
+      const li = up ? this.uplinkStart + ((Math.random() * (this.links.length - this.uplinkStart)) | 0) : ((Math.random() * this.uplinkStart) | 0)
+      this.pulses.push({ link: this.links[li], up, t: Math.random(), spd: 0.12 + Math.random() * 0.45 })
     }
     this.pulses._arr = parr
     this.pulseGeo = new T.BufferGeometry()
     this.pulseGeo.setAttribute('position', new T.BufferAttribute(parr, 3))
     this.netPulses = new T.Points(this.pulseGeo, new T.PointsMaterial({ color: 0x9fb4ff, size: 3, map: this.softTex(), transparent: true, opacity: 0.8, sizeAttenuation: true, blending: T.AdditiveBlending, depthWrite: false }))
     this.netPulses.frustumCulled = false; scene.add(this.netPulses)
+  }
+
+  /** A cut-box that snaps shut around the anomaly to show it being isolated. */
+  buildIsolation() {
+    const T = this.T, A = this.ANOM
+    const bw = 46, bh = 180, bd = 46
+    const box = new T.BoxGeometry(bw, bh, bd)
+    this.isoEdges = new T.LineSegments(new T.EdgesGeometry(box), new T.LineBasicMaterial({ color: 0xff4d5e, transparent: true, opacity: 0, depthWrite: false }))
+    this.isoEdges.position.set(A.x, bh / 2, A.z); this.scene.add(this.isoEdges)
+    this.isoFill = new T.Mesh(box, new T.MeshBasicMaterial({ color: 0xff4d5e, transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending }))
+    this.isoFill.position.set(A.x, bh / 2, A.z); this.scene.add(this.isoFill)
+    this.isoRing = new T.Mesh(new T.RingGeometry(30, 32, 72), new T.MeshBasicMaterial({ color: 0xff4d5e, transparent: true, opacity: 0, side: T.DoubleSide, depthWrite: false, blending: T.AdditiveBlending }))
+    this.isoRing.rotation.x = -Math.PI / 2; this.isoRing.position.set(A.x, 0.3, A.z); this.scene.add(this.isoRing)
   }
 
   buildPlanes() {
@@ -1059,12 +1088,32 @@ export default class StoryEngine {
       pl.mesh.visible = env3 > 0.01
     })
 
+    // ch4 — the anomaly: a cut-box snaps shut around it (isolated in few cuts)
+    if (this.isoEdges) {
+      const xa = Math.abs(p - 4 / 6) / 0.12
+      const e4 = xa >= 1 ? 0 : (1 - xa * xa)
+      const ee = e4 * e4 * (3 - 2 * e4)
+      const sc = 1.3 - 0.3 * ee   // snaps from loose to snug around the tower
+      this.isoEdges.material.opacity = ee * 0.9
+      this.isoEdges.scale.set(sc, 1, sc)
+      this.isoFill.material.opacity = ee * 0.05
+      this.isoFill.scale.set(sc, 1, sc)
+      this.isoRing.material.opacity = ee * 0.5
+      this.isoRing.rotation.z += 0.004
+      this.isoEdges.visible = this.isoFill.visible = this.isoRing.visible = ee > 0.01
+    }
+
     if (this.pulses) {
       const arr = this.pulses._arr
       for (let i = 0; i < this.pulses.length; i++) {
         const pu = this.pulses[i]
         pu.t += pu.spd * 0.016
-        if (pu.t > 1) { pu.t -= 1; pu.link = this.links[(Math.random() * this.links.length) | 0] }
+        if (pu.t > 1) {
+          pu.t -= 1
+          pu.link = pu.up
+            ? this.links[this.uplinkStart + ((Math.random() * (this.links.length - this.uplinkStart)) | 0)]
+            : this.links[(Math.random() * this.uplinkStart) | 0]
+        }
         const a = pu.link[0], b = pu.link[1]
         arr[i * 3] = a.x + (b.x - a.x) * pu.t
         arr[i * 3 + 1] = a.y + (b.y - a.y) * pu.t
