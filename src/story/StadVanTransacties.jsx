@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import StoryEngine from './StoryEngine.js'
+import { THEME } from './palette.js'
 
 /* Shared type tokens, lifted verbatim from the Claude Design component. */
 const MONO = "'IBM Plex Mono', monospace"
@@ -77,7 +78,7 @@ export default function StadVanTransacties({ onEnter }) {
   useEffect(() => {
     const engine = new StoryEngine({
       root: rootRef.current,
-      props: { skyColor: '#06081a', accentColor: '#3f7bff', fraudColor: '#ff4d5e' },
+      props: THEME,
       onEnter,
     })
     engineRef.current = engine

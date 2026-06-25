@@ -6,6 +6,8 @@ import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js'
 import { GammaCorrectionShader } from 'three/examples/jsm/shaders/GammaCorrectionShader.js'
 import { BokehPass } from 'three/examples/jsm/postprocessing/BokehPass.js'
 import { Reflector } from 'three/examples/jsm/objects/Reflector.js'
+import { applyFacadeShader } from './shaders.js'
+import { softTexture, envCanvasTexture, billboardTexture, roundRect as roundRectPath } from './textures.js'
 
 /**
  * "De stad van transacties" — scroll-driven 3D story engine.
@@ -67,14 +69,7 @@ export default class StoryEngine {
 
   softTex() {
     if (this._soft) return this._soft
-    const c = document.createElement('canvas'); c.width = c.height = 64
-    const g = c.getContext('2d')
-    const grd = g.createRadialGradient(32, 32, 0, 32, 32, 32)
-    grd.addColorStop(0, 'rgba(255,255,255,1)')
-    grd.addColorStop(0.35, 'rgba(255,255,255,0.55)')
-    grd.addColorStop(1, 'rgba(255,255,255,0)')
-    g.fillStyle = grd; g.fillRect(0, 0, 64, 64)
-    this._soft = new this.T.CanvasTexture(c)
+    this._soft = softTexture(this.T)
     this._disposables.push(this._soft)
     return this._soft
   }
@@ -207,24 +202,7 @@ export default class StoryEngine {
 
   buildEnv() {
     const T = this.T
-    const c = document.createElement('canvas'); c.width = 512; c.height = 256
-    const g = c.getContext('2d')
-    const grd = g.createLinearGradient(0, 0, 0, 256)
-    grd.addColorStop(0.00, '#080a22')
-    grd.addColorStop(0.50, '#141a44')
-    grd.addColorStop(0.66, '#2a2f6e')
-    grd.addColorStop(0.74, '#3a3f86')
-    grd.addColorStop(0.80, '#1e2456')
-    grd.addColorStop(1.00, '#06081a')
-    g.fillStyle = grd; g.fillRect(0, 0, 512, 256)
-    const glow = (x, col) => {
-      const rg = g.createRadialGradient(x, 196, 0, x, 196, 90)
-      rg.addColorStop(0, col); rg.addColorStop(1, 'rgba(0,0,0,0)')
-      g.fillStyle = rg; g.fillRect(x - 90, 110, 180, 120)
-    }
-    glow(120, 'rgba(124,108,255,0.32)')
-    glow(360, 'rgba(63,123,255,0.32)')
-    const tex = new T.CanvasTexture(c); tex.mapping = T.EquirectangularReflectionMapping
+    const tex = envCanvasTexture(T)
     const pmrem = new T.PMREMGenerator(this.renderer)
     pmrem.compileEquirectangularShader()
     const rt = pmrem.fromEquirectangular(tex)
@@ -414,58 +392,7 @@ export default class StoryEngine {
 
   /** The window-facade shader injection, shared by the city and the hero towers. */
   facadeShader(mat, dimsAttr) {
-    mat.onBeforeCompile = (shader) => {
-      shader.uniforms.uTime = { value: 0 }
-      const dimsDecl = dimsAttr
-        ? 'attribute vec3 aDims;\nattribute float aSeed;\nvarying vec3 vDims;\nvarying float vSeed;\n'
-        : 'uniform vec3 uDims;\nuniform vec3 uTint;\n'
-      const dimsAssign = dimsAttr ? '  vDims = aDims; vSeed = aSeed;\n' : ''
-      shader.vertexShader = dimsDecl + 'varying vec2 vFUv;\nvarying vec3 vLN;\n' +
-        shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n' + dimsAssign + '  vFUv = uv; vLN = normal;')
-
-      const fragDecl = dimsAttr
-        ? 'uniform float uTime;\nvarying vec3 vDims;\nvarying float vSeed;\n'
-        : 'uniform float uTime;\nuniform vec3 uDims;\nuniform vec3 uTint;\n'
-      const DIMS = dimsAttr ? 'vDims' : 'uDims'
-      const SEED = dimsAttr ? 'vSeed' : '3.0'
-      // window colour: city = icy blue with rare violet; hero = tinted toward uTint
-      const WCOL = dimsAttr
-        ? 'vec3 wcol = mix(mix(vec3(0.55,0.64,1.0), vec3(0.74,0.80,1.0), wc), vec3(0.60,0.48,1.0), step(0.86, wc));'
-        : 'vec3 wcol = mix(vec3(0.82,0.86,1.0), uTint, 0.62);'
-      const DARKTINT = dimsAttr ? 'vec3(0.55,0.62,1.0)' : 'uTint'
-      const FRES = dimsAttr ? 'vec3(0.16,0.18,0.46)' : 'uTint'
-
-      shader.fragmentShader = fragDecl + 'varying vec2 vFUv;\nvarying vec3 vLN;\nfloat wh(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }\n' +
-        shader.fragmentShader.replace('#include <emissivemap_fragment>',
-          '#include <emissivemap_fragment>\n' +
-          '  {\n' +
-          '    float sideF = step(abs(vLN.y), 0.5);\n' +
-          '    float faceW = (abs(vLN.x) > 0.5) ? ' + DIMS + '.z : ' + DIMS + '.x;\n' +
-          '    float rows = max(4.0, floor(' + DIMS + '.y / 2.0));\n' +
-          '    float cols = max(2.0, floor(faceW / 2.2));\n' +
-          '    float sd = ' + SEED + ';\n' +
-          '    vec2 gg = vec2(vFUv.x * cols, vFUv.y * rows);\n' +
-          '    vec2 cell = floor(gg); vec2 ff = fract(gg);\n' +
-          '    float pane = step(0.16, ff.x) * step(ff.x, 0.84) * step(0.16, ff.y) * step(ff.y, 0.86) * sideF;\n' +
-          '    float floorLit = step(0.80, wh(vec2(cell.y, sd * 3.0)));\n' +
-          '    float spotLit = step(0.93, wh(cell + sd * 11.0));\n' +
-          '    float lit = max(floorLit * step(0.45, wh(cell + sd * 4.0)), spotLit);\n' +
-          '    float flick = 0.95 + 0.05 * sin(uTime * 0.5 + wh(cell + sd * 7.0) * 26.0);\n' +
-          '    float wc = wh(cell.yx + sd * 5.0);\n' +
-          '    ' + WCOL + '\n' +
-          '    totalEmissiveRadiance += wcol * pane * lit * flick * 1.0;\n' +
-          '    totalEmissiveRadiance += ' + DARKTINT + ' * pane * (1.0 - lit) * 0.02;\n' +
-          // warm lobby light on the bottom two floors (street-level life)
-          '    float lobby = step(cell.y, 1.0) * pane;\n' +
-          '    totalEmissiveRadiance += vec3(1.0, 0.80, 0.5) * lobby * 0.35;\n' +
-          // a thin cornice highlight just below each tier top
-          '    float corn = (smoothstep(0.965, 0.985, vFUv.y) - smoothstep(0.985, 1.0, vFUv.y)) * sideF;\n' +
-          '    totalEmissiveRadiance += vec3(0.5, 0.55, 0.85) * corn * 0.18;\n' +
-          '    float fres = pow(1.0 - abs(dot(normalize(vViewPosition), normal)), 2.6);\n' +
-          '    totalEmissiveRadiance += ' + FRES + ' * fres * 0.28;\n' +
-          '  }\n')
-      mat.userData.shader = shader
-    }
+    applyFacadeShader(mat, dimsAttr)
   }
 
   /** A solid, detailed glass facade material for a single hero-tower volume. */
@@ -758,13 +685,7 @@ export default class StoryEngine {
   }
 
   roundRect(g, x, y, w, h, r) {
-    g.beginPath()
-    g.moveTo(x + r, y)
-    g.arcTo(x + w, y, x + w, y + h, r)
-    g.arcTo(x + w, y + h, x, y + h, r)
-    g.arcTo(x, y + h, x, y, r)
-    g.arcTo(x, y, x + w, y, r)
-    g.closePath()
+    roundRectPath(g, x, y, w, h, r)
   }
 
   /** Transaction packets that lift off the rooftops and fade into the sky. */
@@ -932,20 +853,8 @@ export default class StoryEngine {
   }
 
   billboardTex(hex) {
-    const T = this.T
-    const col = '#' + new T.Color(hex).getHexString()
-    const c = document.createElement('canvas'); c.width = 256; c.height = 128
-    const g = c.getContext('2d')
-    g.fillStyle = 'rgba(8,11,24,0.92)'; this.roundRect(g, 6, 6, 244, 116, 12); g.fill()
-    g.strokeStyle = col; g.lineWidth = 3; this.roundRect(g, 6, 6, 244, 116, 12); g.stroke()
-    g.fillStyle = col
-    this.roundRect(g, 24, 28, 150, 18, 5); g.fill()
-    g.globalAlpha = 0.55
-    this.roundRect(g, 24, 58, 120, 11, 4); g.fill()
-    this.roundRect(g, 24, 78, 188, 11, 4); g.fill()
-    g.globalAlpha = 1
-    for (let i = 0; i < 6; i++) { g.beginPath(); g.arc(36 + i * 18, 106, 4, 0, 6.28); g.fill() }
-    const tex = new T.CanvasTexture(c); this._disposables.push(tex)
+    const tex = billboardTexture(this.T, hex)
+    this._disposables.push(tex)
     return tex
   }
 
