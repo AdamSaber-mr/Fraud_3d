@@ -335,10 +335,10 @@ export default class StoryEngine {
       const g = c.getContext('2d')
       for (let i = 0; i < count; i++) {
         const x = Math.random() * W
-        const y = H * (0.5 + (Math.random() - 0.5) * 0.42)   // concentrated near the horizon
-        const rx = 90 + Math.random() * 280
-        const flat = 0.22 + Math.random() * 0.28              // flattened → horizontal wisps
-        const a = alpha * (0.3 + Math.random() * 0.7)
+        const y = H * (0.28 + Math.random() * 0.22)           // open sky just above the skyline
+        const rx = 130 + Math.random() * 360
+        const flat = 0.24 + Math.random() * 0.3               // flattened → horizontal wisps
+        const a = alpha * (0.4 + Math.random() * 0.6)
         g.save(); g.translate(x, y); g.scale(1, flat)
         const rg = g.createRadialGradient(0, 0, 0, 0, 0, rx)
         rg.addColorStop(0, 'rgba(' + rgb + ',' + a.toFixed(3) + ')')
@@ -355,15 +355,15 @@ export default class StoryEngine {
       m.renderOrder = 0
       this.scene.add(m); this.clouds.push({ m, spd })
     }
-    dome(2330, makeTex(95, 0.11, '155,165,205'), 0.00008)
-    dome(2290, makeTex(70, 0.09, '120,108,168'), -0.00005)
+    dome(2330, makeTex(120, 0.26, '182,194,226'), 0.00038)
+    dome(2290, makeTex(85, 0.19, '150,134,192'), -0.00024)
 
     // Shooting star: a short bright streak that crosses the upper sky now and then.
     const g2 = new T.BufferGeometry()
     g2.setAttribute('position', new T.BufferAttribute(new Float32Array(6), 3))
     this.shootMat = new T.LineBasicMaterial({ color: 0xdfe8ff, transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending })
     this.shootLine = new T.Line(g2, this.shootMat); this.shootLine.frustumCulled = false; this.scene.add(this.shootLine)
-    this.shoot = { active: false, next: 2 + Math.random() * 6, t: 0 }
+    this.shoot = { active: false, next: 2 + Math.random() * 4, t: 0 }
   }
 
   buildLights() {
@@ -1236,11 +1236,13 @@ export default class StoryEngine {
         sh.next -= dt
         if (sh.next <= 0) {
           sh.active = true; sh.t = 0
-          const ang = Math.random() * Math.PI * 2
-          sh.x = Math.cos(ang) * 950; sh.z = Math.sin(ang) * 950; sh.y = 700 + Math.random() * 420
+          // start in the forward sky so it's in view, at moderate distance
+          sh.x = (Math.random() - 0.5) * 1000
+          sh.y = 520 + Math.random() * 380
+          sh.z = -450 - Math.random() * 650
           const d = Math.random() * Math.PI * 2
-          sh.dx = Math.cos(d); sh.dz = Math.sin(d); sh.dy = -0.4 - Math.random() * 0.45
-          sh.len = 130; sh.speed = 1500
+          sh.dx = Math.cos(d) * 0.8; sh.dz = Math.sin(d) * 0.5; sh.dy = -0.5 - Math.random() * 0.4
+          sh.len = 110; sh.speed = 1100
         }
       } else {
         sh.t += dt
@@ -1251,7 +1253,7 @@ export default class StoryEngine {
         pos.setXYZ(0, hx - sh.dx * sh.len, hy - sh.dy * sh.len, hz - sh.dz * sh.len)
         pos.setXYZ(1, hx, hy, hz); pos.needsUpdate = true
         this.shootMat.opacity = Math.sin(Math.min(1, u) * Math.PI) * 0.9
-        if (u >= 1) { sh.active = false; sh.next = 5 + Math.random() * 9; this.shootMat.opacity = 0 }
+        if (u >= 1) { sh.active = false; sh.next = 4 + Math.random() * 7; this.shootMat.opacity = 0 }
       }
     }
     if (this.mist) for (let i = 0; i < this.mist.length; i++) {
