@@ -567,9 +567,6 @@ export default class StoryEngine {
     this.roundRect(g, 4, 4, W - 8, H - 8, 18); g.fill()
     g.lineWidth = 1.5; g.strokeStyle = 'rgba(150,165,220,0.18)'
     this.roundRect(g, 4, 4, W - 8, H - 8, 18); g.stroke()
-    // verdict accent bar
-    g.fillStyle = tx.col
-    this.roundRect(g, 26, 20, 64, 5, 2.5); g.fill()
     // header: TX id (left), time (right)
     g.textBaseline = 'alphabetic'
     g.fillStyle = '#7a86c0'; g.font = '500 19px ' + MONO; g.textAlign = 'left'
