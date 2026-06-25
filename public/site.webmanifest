@@ -1,0 +1,17 @@
+{
+  "name": "De stad van transacties",
+  "short_name": "Transacties",
+  "description": "Een 3D-verhaal over hoe machine learning fraude vindt in betalingstransacties.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#06081a",
+  "theme_color": "#06081a",
+  "lang": "nl",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "type": "image/svg+xml",
+      "sizes": "any"
+    }
+  ]
+}

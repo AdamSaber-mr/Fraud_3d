@@ -1,0 +1,31 @@
+# De stad van transacties
+
+> Een scroll-gedreven, cinematografisch 3D-webverhaal (React + Vite + Three.js/WebGL) dat in begrijpelijke taal uitlegt hoe machine learning fraude vindt in betalingstransacties. Elk gebouw in een nachtelijke stad is een transactie; een Isolation Forest doet unsupervised anomaliedetectie en licht de afwijkers uit.
+
+"De stad van transacties" ("The city of transactions") is een interactief, eenpagina-verhaal (SPA) in het Nederlands. De gebruiker scrolt door een gloeiende nachtstad waarin elk gebouw één betalingstransactie voorstelt. Terwijl je scrolt, legt het verhaal stap voor stap uit hoe een machine-learning-model — concreet een **Isolation Forest** — zonder gelabelde voorbeelden (**unsupervised learning**) ongebruikelijke transacties opspoort. Het idee: fraude is zeldzaam en "anders", dus afwijkende patronen zijn met weinig willekeurige splitsingen makkelijk te isoleren. Het verhaal eindigt in een dashboard met gescoorde demo-transacties, elk met een risicoscore en een verdict: NORMAAL, VERDACHT of FRAUDE.
+
+This is a Dutch-language, single-page scrollytelling experience. It explains, in plain language, how machine learning detects fraud in payment transactions using an Isolation Forest performing unsupervised anomaly detection, visualized as a night city where every building is a transaction, ending in a dashboard of scored demo transactions.
+
+## Kernbegrippen / Key concepts
+
+- **Isolation Forest**: een ensemble van willekeurige bomen dat anomalieën isoleert; afwijkende punten vereisen gemiddeld minder splitsingen en krijgen daardoor een hogere anomaliescore.
+- **Unsupervised anomaliedetectie**: er zijn geen fraude-labels nodig; het model leert wat "normaal" is en markeert het ongewone.
+- **De stadsmetafoor**: elke transactie = een gebouw; hoogte, ligging en licht weerspiegelen kenmerken; verdachte transacties lichten rood op.
+- **Het dashboard**: demo-transacties met een risicoscore en verdict (NORMAAL / VERDACHT / FRAUDE).
+
+## Techniek / Tech
+
+- React 18, Vite 5, Three.js (r128), WebGL2, postprocessing (bloom, depth-of-field, reflector).
+- Statische SPA, gebouwd met `vite build` naar een `dist/` map; geen backend.
+
+## Links
+
+- [Homepage / het verhaal](https://your-domain.example/)
+- [Sitemap](https://your-domain.example/sitemap.xml)
+- [Beveiligingsbeleid (SECURITY.md)](https://your-domain.example/SECURITY.md)
+
+## Auteur / Author
+
+- Adam Saber (adamsaber.db@gmail.com)
+
+<!-- NOTE: Replace https://your-domain.example with the real production domain everywhere above. -->

@@ -1,0 +1,20 @@
+# robots.txt — De stad van transacties
+# NOTE: Replace https://your-domain.example with the real production domain.
+
+User-agent: *
+Allow: /
+
+# AI / answer-engine crawlers — explicitly allowed
+User-agent: GPTBot
+Allow: /
+
+User-agent: ClaudeBot
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
+User-agent: Google-Extended
+Allow: /
+
+Sitemap: https://your-domain.example/sitemap.xml

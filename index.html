@@ -3,13 +3,112 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>De stad van transacties</title>
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#06081a">
+
+<title>De stad van transacties — hoe machine learning fraude vindt</title>
+<meta name="description" content="Een scroll-gedreven 3D-verhaal over fraudedetectie met machine learning. Ontdek hoe een Isolation Forest verdachte betalingen vindt — als een nachtstad waarin elke transactie een gebouw is.">
+<meta name="keywords" content="fraudedetectie, machine learning, isolation forest, unsupervised learning, anomaliedetectie, transacties, betalingen, datavisualisatie, 3D, WebGL, Three.js, scrollytelling">
+<meta name="author" content="Adam Saber">
+<meta name="robots" content="index, follow, max-image-preview:large">
+
+<!-- TODO: vervang https://your-domain.example overal door je echte domein -->
+<link rel="canonical" href="https://your-domain.example/">
+
+<!-- Open Graph -->
+<meta property="og:type" content="website">
+<meta property="og:locale" content="nl_NL">
+<meta property="og:site_name" content="De stad van transacties">
+<meta property="og:title" content="De stad van transacties — hoe machine learning fraude vindt">
+<meta property="og:description" content="Een scroll-gedreven 3D-verhaal over fraudedetectie met machine learning. Ontdek hoe een Isolation Forest verdachte betalingen vindt — als een nachtstad waarin elke transactie een gebouw is.">
+<meta property="og:url" content="https://your-domain.example/">
+<meta property="og:image" content="https://your-domain.example/og-image.svg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="De stad van transacties — een 3D-nachtstad van betalingen">
+
+<!-- Twitter -->
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="De stad van transacties — hoe machine learning fraude vindt">
+<meta name="twitter:description" content="Een scroll-gedreven 3D-verhaal over fraudedetectie met machine learning, gevisualiseerd als een nachtstad van transacties.">
+<meta name="twitter:image" content="https://your-domain.example/og-image.svg">
+
+<!-- Icons & manifest -->
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/favicon.svg">
+<link rel="manifest" href="/site.webmanifest">
+
+<!-- Fonts -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+<!-- Structured data (SEO + AI answer engines). Non-executable JSON-LD. -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "@id": "https://your-domain.example/#website",
+      "url": "https://your-domain.example/",
+      "name": "De stad van transacties",
+      "inLanguage": "nl-NL",
+      "description": "Een scroll-gedreven 3D-verhaal over fraudedetectie met machine learning.",
+      "author": { "@type": "Person", "name": "Adam Saber" }
+    },
+    {
+      "@type": "WebApplication",
+      "@id": "https://your-domain.example/#app",
+      "url": "https://your-domain.example/",
+      "name": "De stad van transacties",
+      "applicationCategory": "EducationalApplication",
+      "operatingSystem": "Web (WebGL2)",
+      "browserRequirements": "Requires WebGL2",
+      "inLanguage": "nl-NL",
+      "isAccessibleForFree": true,
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "EUR" },
+      "author": { "@type": "Person", "name": "Adam Saber" },
+      "description": "Een interactieve 3D-uitleg over hoe een Isolation Forest met unsupervised learning verdachte betalingen opspoort, gevisualiseerd als een nachtstad van transacties, met een dashboard van gescoorde transacties."
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://your-domain.example/#faq",
+      "inLanguage": "nl-NL",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Wat is een Isolation Forest?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Een Isolation Forest is een machine-learning model dat duizenden willekeurige sneden door de data trekt om punten van elkaar te scheiden. Afwijkende (verdachte) transacties staan apart en zijn al na een paar sneden geïsoleerd; hoe sneller een punt geïsoleerd wordt, hoe hoger de risicoscore."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Hoe vindt het model fraude zonder voorbeelden van fraude?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Het model leert met unsupervised learning hoe een normale betaling eruitziet — het heeft geen gelabelde voorbeelden van fraude nodig. Alles wat sterk afwijkt van het normale patroon valt vanzelf op als anomalie."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Naar welke kenmerken kijkt het model?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Niet naar wie er betaalt, maar naar gedrag: het bedrag, het tijdstip, de locatie en de frequentie van een transactie. Een groot bedrag midden in de nacht op een onbekende plek valt op."
+          }
+        }
+      ]
+    }
+  ]
+}
+</script>
 </head>
 <body>
 <div id="root"></div>
+<noscript>De stad van transacties is een interactieve 3D-ervaring die JavaScript en WebGL vereist. Schakel JavaScript in om het verhaal over fraudedetectie met machine learning te bekijken.</noscript>
 <script type="module" src="/src/main.jsx"></script>
 </body>
 </html>
