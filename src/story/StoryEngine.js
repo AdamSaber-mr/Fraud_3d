@@ -895,30 +895,27 @@ export default class StoryEngine {
 
   buildPlanes() {
     const T = this.T, scene = this.scene
-    // Soft glowing sheet: brightest through the middle, fading to the edges, so
-    // each cut reads as a clean light-curtain rather than a flat block.
-    const c = document.createElement('canvas'); c.width = 8; c.height = 256
-    const g = c.getContext('2d')
-    const grd = g.createLinearGradient(0, 0, 0, 256)
-    grd.addColorStop(0, 'rgba(255,255,255,0)')
-    grd.addColorStop(0.5, 'rgba(255,255,255,0.5)')
-    grd.addColorStop(1, 'rgba(255,255,255,0)')
-    g.fillStyle = grd; g.fillRect(0, 0, 8, 256)
-    const tex = new T.CanvasTexture(c); this._disposables.push(tex)
-
     const group = new T.Group(); scene.add(group); this.planeGroup = group
-    const N = 7
+    const N = 6
     for (let i = 0; i < N; i++) {
-      const axis = i % 2 === 0 ? 'x' : 'z'
-      const pg = new T.PlaneGeometry(1200, 300)
-      const pm = new T.MeshBasicMaterial({ map: tex, color: 0x3f7bff, transparent: true, opacity: 0, side: T.DoubleSide, depthWrite: false, blending: T.AdditiveBlending })
+      const pg = new T.PlaneGeometry(1300, 240)
+      // minimal fill + crisp bright outline = a clean "cut", not a foggy sheet
+      const pm = new T.MeshBasicMaterial({ color: 0x5b8cff, transparent: true, opacity: 0, side: T.DoubleSide, depthWrite: false, blending: T.AdditiveBlending })
       const mesh = new T.Mesh(pg, pm)
-      if (axis === 'x') mesh.rotation.y = Math.PI / 2
-      mesh.position.set(0, 150, 0)
-      const edges = new T.LineSegments(new T.EdgesGeometry(pg), new T.LineBasicMaterial({ color: 0x9fb4ff, transparent: true, opacity: 0 }))
+      const edges = new T.LineSegments(new T.EdgesGeometry(pg), new T.LineBasicMaterial({ color: 0xcad8ff, transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending }))
       mesh.add(edges); group.add(mesh)
-      this.planes.push({ mesh, pm, edges, axis, i })
+      const cut = { mesh, pm, edges, t: Math.random(), speed: 0.3 + Math.random() * 0.3 }
+      this._repositionCut(cut)
+      this.planes.push(cut)
     }
+  }
+
+  /** Place a cut plane at a random offset along a random orientation. */
+  _repositionCut(cut) {
+    const ang = Math.random() * Math.PI
+    cut.mesh.rotation.y = ang
+    const off = (Math.random() - 0.5) * 760
+    cut.mesh.position.set(Math.sin(ang) * off, 70, Math.cos(ang) * off)
   }
 
   buildMotes() {
@@ -1195,19 +1192,24 @@ export default class StoryEngine {
       }
     }
 
-    // ch3 — Isolation Forest: clean light-curtains slicing through the city,
-    // staggered and eased so the cuts glide in one after another.
+    // ch3 — Isolation Forest: discrete random cut-planes snap in crisply, glow
+    // briefly and fade, then reposition — like the model drawing random splits.
     const l3 = clamp((p - (0.5 - 0.085)) / 0.17)
     const env3 = Math.sin(Math.PI * l3)
-    this.planes.forEach((pl, i) => {
-      const frac = clamp(l3 * 1.4 - i * 0.08)
-      const ease = frac * frac * (3 - 2 * frac)
-      const sweep = -580 + ease * 1160
-      if (pl.axis === 'x') pl.mesh.position.x = sweep; else pl.mesh.position.z = sweep
-      pl.pm.opacity = env3 * 0.16
-      pl.edges.material.opacity = env3 * 0.7
-      pl.mesh.visible = env3 > 0.01
-    })
+    for (let i = 0; i < this.planes.length; i++) {
+      const cut = this.planes[i]
+      if (env3 > 0.01) {
+        cut.t += dt * cut.speed
+        if (cut.t >= 1) { cut.t -= 1; this._repositionCut(cut) }
+        const fin = clamp(cut.t / 0.14), fout = clamp((1 - cut.t) / 0.3)
+        const e = Math.min(fin, fout) * env3
+        cut.pm.opacity = e * 0.05
+        cut.edges.material.opacity = e * 0.85
+        cut.mesh.visible = e > 0.004
+      } else {
+        cut.mesh.visible = false
+      }
+    }
 
     if (this.pulses) {
       const arr = this.pulses._arr
