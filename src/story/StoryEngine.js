@@ -450,6 +450,10 @@ export default class StoryEngine {
     if (inst.instanceColor) inst.instanceColor.needsUpdate = true
     geo.getAttribute('aDims').needsUpdate = true
     geo.getAttribute('aSeed').needsUpdate = true
+    // InstancedMesh frustum culling uses a bounding sphere around the origin,
+    // not the spread-out instances, so it can wrongly cull the whole mesh as the
+    // camera pans. Disable culling on every city-wide instanced mesh.
+    inst.frustumCulled = false
     scene.add(inst); this.cityMesh = inst
 
     // Rooftop structures — chunky and embedded slightly into the roof so they
@@ -462,7 +466,7 @@ export default class StoryEngine {
         O.position.set(p.x, p.y + p.h / 2 - 0.5, p.z); O.scale.set(p.w, p.h, p.d); O.updateMatrix()
         pm.setMatrixAt(i, O.matrix)
       })
-      pm.instanceMatrix.needsUpdate = true; scene.add(pm)
+      pm.instanceMatrix.needsUpdate = true; pm.frustumCulled = false; scene.add(pm)
     }
     if (tanks.length) {
       const tm = new T.InstancedMesh(new T.CylinderGeometry(1, 1, 1, 12), this.tankMat(), tanks.length)
@@ -475,6 +479,7 @@ export default class StoryEngine {
         cm.setMatrixAt(i, O.matrix)
       })
       tm.instanceMatrix.needsUpdate = true; cm.instanceMatrix.needsUpdate = true
+      tm.frustumCulled = false; cm.frustumCulled = false
       scene.add(tm); scene.add(cm)
     }
     if (antennas.length) {
@@ -484,7 +489,7 @@ export default class StoryEngine {
         O.position.set(a.x, a.y + a.h / 2 - 1, a.z); O.scale.set(1, a.h, 1); O.updateMatrix()
         am.setMatrixAt(i, O.matrix)
       })
-      am.instanceMatrix.needsUpdate = true; scene.add(am)
+      am.instanceMatrix.needsUpdate = true; am.frustumCulled = false; scene.add(am)
     }
     if (redLights.length) {
       const arr = new Float32Array(redLights)
