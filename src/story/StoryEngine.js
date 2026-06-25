@@ -928,12 +928,12 @@ export default class StoryEngine {
     this.kfP = [0, S, 2 * S, 3 * S, 4 * S, 5 * S, 1]
     // Elevated 3/4 hero shots for ch4 (red) and ch5 (blue) so the towers read clearly.
     this.kfPos = [
-      V(0, 175, 600), V(120, 150, 420), V(-120, 95, 240), V(40, 165, 170),
-      V(A.x - 70, 125, A.z + 210), V(E.x + 90, 120, E.z + 205), V(0, 200, 540),
+      V(0, 320, 720), V(140, 170, 430), V(-120, 95, 240), V(40, 165, 170),
+      V(A.x - 70, 125, A.z + 210), V(E.x + 90, 120, E.z + 205), V(0, 230, 520),
     ]
     this.kfLook = [
-      V(0, 86, -260), V(0, 82, -150), V(50, 65, -160), V(-10, 80, -190),
-      V(A.x, 82, A.z), V(E.x, 78, E.z), V(0, 88, -150),
+      V(0, 70, 0), V(0, 85, -110), V(50, 65, -160), V(-10, 80, -190),
+      V(A.x, 82, A.z), V(E.x, 78, E.z), V(0, 80, -60),
     ]
     this.posCurve = new T.CatmullRomCurve3(this.kfPos, false, 'centripetal', 0.5)
     this.lookCurve = new T.CatmullRomCurve3(this.kfLook, false, 'centripetal', 0.5)
