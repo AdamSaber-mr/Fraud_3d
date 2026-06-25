@@ -158,7 +158,10 @@ export default class StoryEngine {
 
     // Wet, rain-slick street: a real planar reflection, darkly tinted so it
     // reads as glossy asphalt rather than a mirror.
-    const reflector = new Reflector(new T.PlaneGeometry(6000, 6000), {
+    // A round wet plaza just larger than the city — no ground extends out onto
+    // the empty plain, so the city dissolves into the horizon instead of a
+    // flat map edge.
+    const reflector = new Reflector(new T.CircleGeometry(720, 80), {
       clipBias: 0.003,
       textureWidth: Math.max(2, Math.floor(w * 0.5)),
       textureHeight: Math.max(2, Math.floor(h * 0.5)),
@@ -311,14 +314,14 @@ export default class StoryEngine {
     g.fillStyle = grd; g.fillRect(0, 0, 512, 512)
     const tex = new T.CanvasTexture(c)
     const glow = new T.Mesh(
-      new T.PlaneGeometry(2400, 2400),
+      new T.PlaneGeometry(1600, 1600),
       new T.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0.4, depthWrite: false, fog: false })
     )
     glow.rotation.x = -Math.PI / 2; glow.position.y = 0.08; scene.add(glow); this.floorGlow = glow
 
     // Keep the street grid only under the city so no "map" lines show on the
     // empty ground beyond it.
-    const grid = new T.GridHelper(1300, 80, 0x222a55, 0x0e1230)
+    const grid = new T.GridHelper(1040, 65, 0x222a55, 0x0e1230)
     grid.material.transparent = true; grid.material.opacity = 0.22; grid.position.y = 0.05; scene.add(grid)
   }
 
