@@ -185,7 +185,6 @@ export default class StoryEngine {
     this.buildLights()
     this.buildDataFloor()
     this.buildCity()
-    this.buildIsolation()
     this.buildRising()
     this.buildFlows()
     this.buildBeacons()
@@ -768,19 +767,6 @@ export default class StoryEngine {
     this.netPulses.frustumCulled = false; scene.add(this.netPulses)
   }
 
-  /** A cut-box that snaps shut around the anomaly to show it being isolated. */
-  buildIsolation() {
-    const T = this.T, A = this.ANOM
-    const bw = 46, bh = 180, bd = 46
-    const box = new T.BoxGeometry(bw, bh, bd)
-    this.isoEdges = new T.LineSegments(new T.EdgesGeometry(box), new T.LineBasicMaterial({ color: 0xff4d5e, transparent: true, opacity: 0, depthWrite: false }))
-    this.isoEdges.position.set(A.x, bh / 2, A.z); this.scene.add(this.isoEdges)
-    this.isoFill = new T.Mesh(box, new T.MeshBasicMaterial({ color: 0xff4d5e, transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending }))
-    this.isoFill.position.set(A.x, bh / 2, A.z); this.scene.add(this.isoFill)
-    this.isoRing = new T.Mesh(new T.RingGeometry(30, 32, 72), new T.MeshBasicMaterial({ color: 0xff4d5e, transparent: true, opacity: 0, side: T.DoubleSide, depthWrite: false, blending: T.AdditiveBlending }))
-    this.isoRing.rotation.x = -Math.PI / 2; this.isoRing.position.set(A.x, 0.3, A.z); this.scene.add(this.isoRing)
-  }
-
   buildPlanes() {
     const T = this.T, scene = this.scene
     // Soft glowing sheet: brightest through the middle, fading to the edges, so
@@ -1087,21 +1073,6 @@ export default class StoryEngine {
       pl.edges.material.opacity = env3 * 0.7
       pl.mesh.visible = env3 > 0.01
     })
-
-    // ch4 — the anomaly: a cut-box snaps shut around it (isolated in few cuts)
-    if (this.isoEdges) {
-      const xa = Math.abs(p - 4 / 6) / 0.12
-      const e4 = xa >= 1 ? 0 : (1 - xa * xa)
-      const ee = e4 * e4 * (3 - 2 * e4)
-      const sc = 1.3 - 0.3 * ee   // snaps from loose to snug around the tower
-      this.isoEdges.material.opacity = ee * 0.9
-      this.isoEdges.scale.set(sc, 1, sc)
-      this.isoFill.material.opacity = ee * 0.05
-      this.isoFill.scale.set(sc, 1, sc)
-      this.isoRing.material.opacity = ee * 0.5
-      this.isoRing.rotation.z += 0.004
-      this.isoEdges.visible = this.isoFill.visible = this.isoRing.visible = ee > 0.01
-    }
 
     if (this.pulses) {
       const arr = this.pulses._arr
