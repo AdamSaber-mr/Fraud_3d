@@ -176,8 +176,14 @@ export default function StadVanTransacties({ onEnter }) {
         position: 'fixed', inset: 0, zIndex: 5, pointerEvents: 'none', background: '#0a0e1a', opacity: 0,
       }} />
 
-      {/* scroll length */}
-      <div style={{ height: '660vh' }} />
+      {/* scroll-snap scaffold: one full-height anchor per section, so a small
+          scroll pulls you cleanly into the next section (centres line up with
+          the engine's section centres at i/6) */}
+      <div style={{ position: 'relative', zIndex: 0 }}>
+        {Array.from({ length: 7 }).map((_, i) => (
+          <section key={i} style={{ height: '100vh', scrollSnapAlign: 'center' }} />
+        ))}
+      </div>
     </div>
   )
 }
