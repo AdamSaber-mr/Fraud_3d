@@ -83,6 +83,20 @@ export default class StoryEngine {
     return this._cap
   }
 
+  /** Dark metallic for rooftop mechanical structures and antennas. */
+  mechMat() {
+    if (this._mech) return this._mech
+    this._mech = new this.T.MeshStandardMaterial({ color: 0x1c2238, roughness: 0.62, metalness: 0.55, emissive: 0x0a0f24, emissiveIntensity: 0.16, envMapIntensity: 0.6 })
+    return this._mech
+  }
+
+  /** Dark-wood look for the iconic New York rooftop water tanks. */
+  tankMat() {
+    if (this._tank) return this._tank
+    this._tank = new this.T.MeshStandardMaterial({ color: 0x35302c, roughness: 0.85, metalness: 0.1, emissive: 0x0a0806, emissiveIntensity: 0.12, envMapIntensity: 0.4 })
+    return this._tank
+  }
+
   randomTx() {
     const id = Math.random().toString(16).slice(2, 8).toUpperCase()
     const amt = Math.random() * 2400 + 12
@@ -298,6 +312,12 @@ export default class StoryEngine {
           '    ' + WCOL + '\n' +
           '    totalEmissiveRadiance += wcol * pane * lit * flick * 1.0;\n' +
           '    totalEmissiveRadiance += ' + DARKTINT + ' * pane * (1.0 - lit) * 0.02;\n' +
+          // warm lobby light on the bottom two floors (street-level life)
+          '    float lobby = step(cell.y, 1.0) * pane;\n' +
+          '    totalEmissiveRadiance += vec3(1.0, 0.80, 0.5) * lobby * 0.35;\n' +
+          // a thin cornice highlight just below each tier top
+          '    float corn = (smoothstep(0.965, 0.985, vFUv.y) - smoothstep(0.985, 1.0, vFUv.y)) * sideF;\n' +
+          '    totalEmissiveRadiance += vec3(0.5, 0.55, 0.85) * corn * 0.18;\n' +
           '    float fres = pow(1.0 - abs(dot(normalize(vViewPosition), normal)), 2.6);\n' +
           '    totalEmissiveRadiance += ' + FRES + ' * fres * 0.28;\n' +
           '  }\n')
@@ -346,40 +366,62 @@ export default class StoryEngine {
   buildCity() {
     const T = this.T, scene = this.scene
     const RED = this.ANOM, BLUE = this.EXAM
-    const nx = 50, nz = 50, sp = 18
+    const nx = 58, nz = 58, sp = 16
     const foot = []
     for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) {
       const x = (i - (nx - 1) / 2) * sp + (Math.random() - 0.5) * 4
       const z = (j - (nz - 1) / 2) * sp + (Math.random() - 0.5) * 4
-      if (Math.hypot(x - RED.x, z - RED.z) < 52) continue
-      if (Math.hypot(x - BLUE.x, z - BLUE.z) < 52) continue
-      if (Math.random() > 0.62) continue
+      if (Math.hypot(x - RED.x, z - RED.z) < 50) continue
+      if (Math.hypot(x - BLUE.x, z - BLUE.z) < 50) continue
+      if (Math.random() > 0.66) continue
       foot.push([x, z])
     }
 
-    const tiers = []   // { x, y, z, w, h, d, seed, hex }
-    const caps = []    // { x, y, z, w, d }
-    const antennas = []
+    const tiers = []        // { x, y, z, w, h, d, seed, hex }
+    const penthouses = []   // { x, y, z, w, h, d }   rooftop mechanical boxes
+    const tanks = []        // { x, y, z, r, h }       New York rooftop water tanks
+    const antennas = []     // { x, y, z, h }
+    const redLights = []    // x, y, z   aviation lights on the tall masts
     const base = [0x1b2350, 0x232a5e, 0x1a2148, 0x2a2f66, 0x161d44, 0x202866]
     foot.forEach(([x, z]) => {
-      const r = Math.random()
-      const totalH = 16 + Math.pow(r, 2.6) * 80   // neighbours stay below the heroes
-      let w = 8 + Math.random() * 13, d = 8 + Math.random() * 13
+      // Mixed building types for a real, varied skyline.
+      const t = Math.random()
+      let totalH, W, D
+      if (t < 0.12) { totalH = 88 + Math.random() * 44; W = 6 + Math.random() * 4; D = W * (0.8 + Math.random() * 0.4) }   // slender supertall
+      else if (t < 0.30) { totalH = 48 + Math.random() * 55; W = 15 + Math.random() * 9; D = 15 + Math.random() * 9 }       // wide tower
+      else if (t < 0.58) { totalH = 28 + Math.random() * 48; W = 10 + Math.random() * 8; D = 10 + Math.random() * 8 }       // setback tower
+      else { totalH = 14 + Math.random() * 26; W = 11 + Math.random() * 12; D = 11 + Math.random() * 12 }                   // low block
       const seed = Math.random() * 10
       const hex = base[(Math.random() * base.length) | 0]
-      const nT = totalH > 70 ? 3 : totalH > 40 ? 2 : 1
-      const fr = nT === 1 ? [1] : nT === 2 ? [0.68, 0.32] : [0.6, 0.27, 0.13]
-      let baseY = 0
-      for (let t = 0; t < nT; t++) {
-        const hh = totalH * fr[t]
+      const nT = totalH > 95 ? 4 : totalH > 62 ? 3 : totalH > 34 ? 2 : 1
+      const fr = nT === 1 ? [1] : nT === 2 ? [0.7, 0.3] : nT === 3 ? [0.58, 0.27, 0.15] : [0.5, 0.24, 0.16, 0.1]
+      let w = W, d = D, baseY = 0, lastW = W, lastD = D
+      for (let k = 0; k < nT; k++) {
+        const hh = totalH * fr[k]
         tiers.push({ x, y: baseY + hh / 2, z, w, h: hh, d, seed, hex })
-        caps.push({ x, y: baseY + hh, z, w: w + 1.2, d: d + 1.2 })
+        lastW = w; lastD = d
         baseY += hh
-        w *= 0.72; d *= 0.72
+        w *= 0.74; d *= 0.74
       }
-      this.roofTops.push(x, baseY, z)
-      if (totalH > 54) this.beaconPts.push(x, baseY + 1.5, z)
-      if (totalH > 80 && Math.random() < 0.6) antennas.push({ x, z, baseY, height: 10 + Math.random() * 22 })
+      const roofY = baseY
+      this.roofTops.push(x, roofY, z)
+      if (totalH > 52) this.beaconPts.push(x, roofY + 1, z)
+
+      // Chunky, embedded rooftop structures (never thin → never shimmer).
+      if (totalH > 70) {
+        penthouses.push({ x, y: roofY, z, w: lastW * 0.6, h: 4 + Math.random() * 5, d: lastD * 0.6 })
+        if (Math.random() < 0.65) {
+          const ah = 12 + Math.random() * 24
+          antennas.push({ x, y: roofY, z, h: ah })
+          if (Math.random() < 0.7) redLights.push(x, roofY + ah, z)
+        }
+      } else if (totalH > 34) {
+        if (Math.random() < 0.6) penthouses.push({ x, y: roofY, z, w: lastW * 0.55, h: 3 + Math.random() * 4, d: lastD * 0.55 })
+        if (Math.random() < 0.4) tanks.push({ x: x + (Math.random() - 0.5) * lastW * 0.4, y: roofY, z: z + (Math.random() - 0.5) * lastD * 0.4, r: 1.6 + Math.random() * 1.2, h: 4 + Math.random() * 3 })
+      } else {
+        if (Math.random() < 0.55) tanks.push({ x: x + (Math.random() - 0.5) * lastW * 0.4, y: roofY, z: z + (Math.random() - 0.5) * lastD * 0.4, r: 1.5 + Math.random(), h: 3.5 + Math.random() * 2.5 })
+        if (Math.random() < 0.3) penthouses.push({ x, y: roofY, z, w: lastW * 0.5, h: 2.5 + Math.random() * 2, d: lastD * 0.5 })
+      }
     })
 
     // Instanced city facades.
@@ -410,27 +452,45 @@ export default class StoryEngine {
     geo.getAttribute('aSeed').needsUpdate = true
     scene.add(inst); this.cityMesh = inst
 
-    // Instanced cornices/ledges on top of every tier — adds real architecture.
-    const cgeo = new T.BoxGeometry(1, 1, 1)
-    const ci = new T.InstancedMesh(cgeo, this.capMat(), caps.length)
-    const cd = new T.Object3D()
-    caps.forEach((cp, i) => {
-      cd.position.set(cp.x, cp.y, cp.z); cd.scale.set(cp.w, 1.0, cp.d); cd.updateMatrix()
-      ci.setMatrixAt(i, cd.matrix)
-    })
-    ci.instanceMatrix.needsUpdate = true; scene.add(ci)
-
-    // Rooftop antennas/spires for the tallest neighbours.
-    if (antennas.length) {
-      const ag = new T.CylinderGeometry(0.25, 0.55, 1, 6)
-      const ai = new T.InstancedMesh(ag, this.capMat(), antennas.length)
-      const dm = new T.Object3D()
-      antennas.forEach((a, i) => {
-        dm.position.set(a.x, a.baseY + a.height / 2, a.z); dm.scale.set(1, a.height, 1); dm.updateMatrix()
-        ai.setMatrixAt(i, dm.matrix)
-        this.beaconPts.push(a.x, a.baseY + a.height, a.z)
+    // Rooftop structures — chunky and embedded slightly into the roof so they
+    // never go sub-pixel-thin (no shimmer) and never z-fight the roof face.
+    const O = new T.Object3D()
+    if (penthouses.length) {
+      const pm = new T.InstancedMesh(new T.BoxGeometry(1, 1, 1), this.mechMat(), penthouses.length)
+      penthouses.forEach((p, i) => {
+        O.rotation.set(0, 0, 0)
+        O.position.set(p.x, p.y + p.h / 2 - 0.5, p.z); O.scale.set(p.w, p.h, p.d); O.updateMatrix()
+        pm.setMatrixAt(i, O.matrix)
       })
-      ai.instanceMatrix.needsUpdate = true; scene.add(ai)
+      pm.instanceMatrix.needsUpdate = true; scene.add(pm)
+    }
+    if (tanks.length) {
+      const tm = new T.InstancedMesh(new T.CylinderGeometry(1, 1, 1, 12), this.tankMat(), tanks.length)
+      const cm = new T.InstancedMesh(new T.ConeGeometry(1, 1, 12), this.tankMat(), tanks.length)
+      tanks.forEach((tk, i) => {
+        O.rotation.set(0, 0, 0)
+        O.position.set(tk.x, tk.y + tk.h / 2 - 0.3, tk.z); O.scale.set(tk.r, tk.h, tk.r); O.updateMatrix()
+        tm.setMatrixAt(i, O.matrix)
+        O.position.set(tk.x, tk.y + tk.h + tk.r * 0.6 - 0.3, tk.z); O.scale.set(tk.r * 1.15, tk.r * 1.2, tk.r * 1.15); O.updateMatrix()
+        cm.setMatrixAt(i, O.matrix)
+      })
+      tm.instanceMatrix.needsUpdate = true; cm.instanceMatrix.needsUpdate = true
+      scene.add(tm); scene.add(cm)
+    }
+    if (antennas.length) {
+      const am = new T.InstancedMesh(new T.CylinderGeometry(0.5, 0.9, 1, 6), this.mechMat(), antennas.length)
+      antennas.forEach((a, i) => {
+        O.rotation.set(0, 0, 0)
+        O.position.set(a.x, a.y + a.h / 2 - 1, a.z); O.scale.set(1, a.h, 1); O.updateMatrix()
+        am.setMatrixAt(i, O.matrix)
+      })
+      am.instanceMatrix.needsUpdate = true; scene.add(am)
+    }
+    if (redLights.length) {
+      const arr = new Float32Array(redLights)
+      const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(arr, 3))
+      const m = new T.PointsMaterial({ color: 0xff5a5a, size: 3, map: this.softTex(), transparent: true, opacity: 0.9, sizeAttenuation: true, blending: T.AdditiveBlending, depthWrite: false, fog: false })
+      this.redLights = new T.Points(g, m); this.redLights.frustumCulled = false; scene.add(this.redLights)
     }
 
     // The two hero towers, standing among the city.
@@ -801,6 +861,7 @@ export default class StoryEngine {
     }
 
     if (this.beacons) this.beacons.material.opacity = 0.36 + 0.08 * Math.sin(now * 0.0015)
+    if (this.redLights) this.redLights.material.opacity = 0.5 + 0.45 * (0.5 + 0.5 * Math.sin(now * 0.0042))
 
     if (this.holos) {
       for (let i = 0; i < this.holos.length; i++) {
